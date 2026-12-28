@@ -1,6 +1,7 @@
 # private: never in the repo
 NOTES.md
-*.mpackage
 Bloom*
 *.xml
 __pycache__/
+# built packages live only in dist/ (what Mudlet updates from)
+/*.mpackage

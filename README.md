@@ -14,4 +14,18 @@ module, so run it after changing a module's help.
 
 ## Installing
 
-In Mudlet: Toolbox → Package Manager → Install, and pick the .mpackage.
+In Mudlet: Toolbox → Package Manager → Install, and pick
+`dist/Starlight.mpackage` (or `dist/Starlight-MacBook.mpackage` for a
+13" screen).
+
+## Updating
+
+Type `starlight update` (or just `update`) in Mudlet. Starlight reads
+`dist/latest.txt` here, and if it's newer, downloads and installs the
+matching package. Settings are kept.
+
+## Releasing
+
+    python3 release.py    # builds both packages into dist/, writes latest.txt
+
+then commit and push.

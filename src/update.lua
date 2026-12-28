@@ -2,9 +2,10 @@
   Starlight - Updates
   ----------------------------------------------------------------------
     starlight version     which version you have, and where updates come from
-    starlight update      install the newest version from GitHub, or (if
-                          Starlight isn't on GitHub) from the file you
-                          saved it to: no Package Manager needed
+    starlight update      install the newest version from GitHub
+                          (github.com/goldtegan/starlight): no Package
+                          Manager, no downloading files yourself
+    update                the same, for short
     starlight update from <path>   where you save new Starlight.mpackage
                           files, e.g. starlight update from
                           C:/Users/me/Downloads/Starlight.mpackage
@@ -75,19 +76,22 @@ function UP.check(install, quiet)
     return
   end
   UP.install, UP.quiet = install, quiet
-  UP.apiFile = getMudletHomeDir() .. "/starlight_latest.json"
-  downloadFile(UP.apiFile, "https://api.github.com/repos/" .. repo() .. "/releases/latest")
+  -- dist/latest.txt on GitHub holds the newest version number
+  UP.apiFile = getMudletHomeDir() .. "/starlight_latest.txt"
+  downloadFile(UP.apiFile, UP.raw("dist/latest.txt") .. "?t=" .. os.time())
   if not quiet then say("Checking GitHub for a new version...") end
+end
+
+function UP.raw(path)
+  return "https://raw.githubusercontent.com/" .. repo() .. "/main/" .. path
 end
 
 local function onDone(_, file)
   if file == UP.apiFile then
     local f = io.open(file); local text = f and f:read("*a"); if f then f:close() end
-    local ok, data = pcall(yajl.to_value, text or "")
-    local latest = ok and type(data) == "table" and data.tag_name
+    local latest = text and text:match("(%d+%.%d+[%.%d]*)")
     S.lastCheck = os.time(); save()
     if not latest then if not UP.quiet then say("Couldn't read the latest version from GitHub.") end return end
-    latest = latest:gsub("^v", "")
     if not UP.newer(latest, starlight.VERSION) then
       if not UP.quiet then say("You have the newest Starlight (" .. starlight.VERSION .. ").") end
       return
@@ -98,9 +102,12 @@ local function onDone(_, file)
       return
     end
     UP.pkgFile = getMudletHomeDir() .. "/Starlight-update.mpackage"
+    -- the MacBook build fetches the MacBook package
+    local pkg = (starlight.SCREEN == "laptop") and "Starlight-MacBook.mpackage" or "Starlight.mpackage"
     say("Downloading Starlight " .. latest .. "...")
-    downloadFile(UP.pkgFile, "https://github.com/" .. repo() .. "/releases/latest/download/Starlight.mpackage")
+    downloadFile(UP.pkgFile, UP.raw("dist/" .. pkg) .. "?t=" .. os.time())
   elseif file == UP.pkgFile then
+    UP.reset(true)
     say("Installing... (your settings stay as they are)")
     local path = UP.pkgFile
     tempTimer(0.5, function() installPackage(path) end)
@@ -180,6 +187,8 @@ UP.fromAlias = tempAlias([[^(?i)starlight update from (.+)$]], function()
     say("I can't find a file at " .. path .. " yet. Saved anyway; check the path when you next update.")
   end
 end)
+if UP.shortAlias then killAlias(UP.shortAlias) end
+UP.shortAlias = tempAlias([[^(?i)update$]], function() UP.check(true, false) end)
 UP.alias = tempAlias([[^(?i)starlight (update|version)$]], function()
   if matches[2]:lower() == "update" then UP.check(true, false)
   else

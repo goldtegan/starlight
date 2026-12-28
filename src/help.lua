@@ -576,9 +576,10 @@ SH.words["panel"] = "gui"
 SH.words["left"] = "gui"
 SH.words["stars"] = "gui"
 SH.topics["update"] = { title = [==[Updates]==], text = [==[    starlight version     which version you have, and where updates come from
-    starlight update      install the newest version from GitHub, or (if
-                          Starlight isn't on GitHub) from the file you
-                          saved it to: no Package Manager needed
+    starlight update      install the newest version from GitHub
+                          (github.com/goldtegan/starlight): no Package
+                          Manager, no downloading files yourself
+    update                the same, for short
     starlight update from <path>   where you save new Starlight.mpackage
                           files, e.g. starlight update from
                           C:/Users/me/Downloads/Starlight.mpackage
