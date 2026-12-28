@@ -1,0 +1,117 @@
+--[[
+  Starlight - Walk helpers (used by Gather and Planes)
+  ----------------------------------------------------------------------
+  One step at a time, so nothing is sent faster than the game allows.
+  "Now now, don't be so hasty!" makes it wait a moment and retake the step.
+  A step that doesn't move you (no balance, bumping into a wandering cow,
+  and so on) is retaken once you have balance back.
+--]]
+
+starlight = starlight or {}
+starlight.walk = starlight.walk or {}
+local W = starlight.walk
+
+function W.here()
+  return tonumber(gmcp.Room and gmcp.Room.Info and gmcp.Room.Info.num)
+end
+
+function W.roomName()
+  return (gmcp.Room and gmcp.Room.Info and gmcp.Room.Info.name or ""):gsub("%.$", "")
+end
+
+function W.step(dir)
+  W.last, W.at = dir, getEpoch()
+  if not (W.pending and W.pending.dir == dir and W.pending.room == W.here()) then
+    W.pending = { dir = dir, room = W.here(), tries = 0 }
+  end
+  send(dir)
+  W.watch()
+end
+
+local function ready()
+  local v = gmcp.Char and gmcp.Char.Vitals
+  if not v then return true end
+  return tostring(v.bal) ~= "0" and tostring(v.eq) ~= "0"
+end
+
+-- Retake the step if we're still in the same room (up to 4 times)
+function W.retry(delay)
+  local p = W.pending
+  if not p then return end
+  if W.retryTimer then killTimer(W.retryTimer) end
+  W.retryTimer = tempTimer(delay or 0.3, function()
+    W.retryTimer = nil
+    if W.pending ~= p or W.here() ~= p.room then return end
+    if not ready() then return W.retry(0.3) end
+    p.tries = p.tries + 1
+    if p.tries > 4 then W.pending = nil return end
+    W.last, W.at = p.dir, getEpoch()
+    send(p.dir)
+    W.watch()
+  end)
+end
+
+-- Forget the step (when a run is stopped)
+function W.cancel()
+  W.pending = nil
+  if W.retryTimer then killTimer(W.retryTimer); W.retryTimer = nil end
+  if W.watchTimer then killTimer(W.watchTimer); W.watchTimer = nil end
+end
+
+-- If nothing happens for a while after a step, try it again
+function W.watch()
+  if W.watchTimer then killTimer(W.watchTimer) end
+  local p = W.pending
+  W.watchTimer = tempTimer(5, function()
+    W.watchTimer = nil
+    if W.pending == p and p and W.here() == p.room then W.retry(0) end
+  end)
+end
+
+-- First step of the mapper's path to a room (nil if there's no path)
+function W.firstStep(target)
+  local here = W.here()
+  if not here or not target then return nil end
+  if here == tonumber(target) then return nil end
+  local ok = getPath(here, tonumber(target))
+  if ok and speedWalkDir and speedWalkDir[1] then return speedWalkDir[1] end
+  return nil
+end
+
+function W.pathLength(target)
+  local here = W.here()
+  if not here then return nil end
+  if here == tonumber(target) then return 0 end
+  local ok, cost = getPath(here, tonumber(target))
+  if ok then return cost or #(speedWalkDir or {}) end
+end
+
+-- Is Bloom busy fighting in this room?
+function W.fighting()
+  return bl and bl.active and bl.room and bl.room.targets and #bl.room.targets > 0
+end
+
+for _, id in ipairs(W.trigs or {}) do killTrigger(id) end
+if W.roomEvent then killAnonymousEventHandler(W.roomEvent) end
+W.roomEvent = registerAnonymousEventHandler("gmcp.Room.Info", function()
+  if W.pending and W.here() ~= W.pending.room then
+    W.pending = nil
+    if W.watchTimer then killTimer(W.watchTimer); W.watchTimer = nil end
+  end
+end)
+-- lines that mean the step didn't happen
+W.trigs = {}
+for _, pat in ipairs({
+  [[^You must regain (?:balance|equilibrium) first\.$]],
+  [[^You bump into .+\.$]],
+  [[^You are too (?:busy|tired) to move]],
+}) do
+  table.insert(W.trigs, tempRegexTrigger(pat, function()
+    if W.pending and getEpoch() - (W.at or 0) < 3 then W.retry(0.3) end
+  end))
+end
+
+if W.hastyTrig then killTrigger(W.hastyTrig) end
+W.hastyTrig = tempRegexTrigger([[^Now now, don't be so hasty!$]], function()
+  if W.pending and getEpoch() - (W.at or 0) < 3 then W.retry(1) end
+end)

@@ -1,0 +1,6 @@
+# private: never in the repo
+NOTES.md
+*.mpackage
+Bloom*
+*.xml
+__pycache__/
