@@ -130,7 +130,7 @@ function K.waitFor(event, timeout)
 end
 
 -- Ask for your inventory and carry on the moment the list arrives
-function K.inv()
+function K.refreshInv()
   pcall(sendGMCP, "Char.Items.Inv")
   return K.waitFor("gmcp.Char.Items.List", 3)
 end

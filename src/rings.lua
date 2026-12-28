@@ -89,7 +89,7 @@ end
 
 function R.check(andThen)
   K.run("rings", function()
-    K.inv()
+    K.refreshInv()
     if #R.inv == 0 then say("You don't seem to be wearing any rings.") return end
     S.rings = {}
     for _, ring in ipairs(R.inv) do probeOne(ring) end

@@ -49,7 +49,7 @@ local function need()
 end
 
 local function refresh()
-  K.inv()
+  K.refreshInv()
 end
 
 function V.check()

@@ -34,7 +34,7 @@ end
 
 function SB.run()
   K.run("songbook", function()
-    K.inv()
+    K.refreshInv()
     local song, book = K.find(SONG), K.find(BOOK)
     if not song and not book then K.say("No complex song or clasped book on you.") return end
 
