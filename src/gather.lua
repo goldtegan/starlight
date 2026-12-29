@@ -103,8 +103,18 @@ local function isRoom(d) return d and d.location == "room" end
 function G.onItemsList()
   local d = gmcp.Char.Items.List
   if not isRoom(d) then return end
-  G.items = {}
-  for _, it in ipairs(d.items or {}) do G.items[tostring(it.id)] = it.name end
+  local before, beforeRoom = G.items, G.itemsRoom
+  G.items, G.itemsRoom = {}, W.here()
+  for _, it in ipairs(d.items or {}) do
+    local id = tostring(it.id)
+    G.items[id] = it.name
+    -- a wanderer who was beside you in the last room and is beside you in
+    -- this one came along: they're following you (even if gather was
+    -- stopped when they started), so don't invite them again
+    if beforeRoom and beforeRoom ~= G.itemsRoom and before[id] and kindOf(it.name) and not G.following[id] then
+      G.following[id] = true
+    end
+  end
 end
 function G.onItemsAdd()
   local d = gmcp.Char.Items.Add
@@ -142,7 +152,8 @@ function G.start()
     end
   end
   G.idx = best
-  G.following = {}                     -- start fresh: old marks go stale
+  -- keep who's following from before (stopping doesn't send them away);
+  -- anyone who has wandered off is dropped as soon as you move on
   G.active, G.state = true, "walking"
   G.started = getEpoch()
   say(string.format("Starting at step %d of %d. <white>gather<reset> again to stop.", best, #G.route))
