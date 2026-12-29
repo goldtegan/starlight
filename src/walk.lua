@@ -3,8 +3,10 @@
   ----------------------------------------------------------------------
   One step at a time, so nothing is sent faster than the game allows.
   "Now now, don't be so hasty!" makes it wait a moment and retake the step.
-  A step that doesn't move you (no balance, bumping into a wandering cow,
-  and so on) is retaken once you have balance back.
+  A step never goes out while you're off balance or equilibrium (say
+  you've just killed a rockeater mid-gather): it waits, and goes the
+  moment your prompt shows both back. A step that doesn't move you
+  (bumping into a wandering cow, and so on) is retaken the same way.
 --]]
 
 starlight = starlight or {}
@@ -19,37 +21,51 @@ function W.roomName()
   return (gmcp.Room and gmcp.Room.Info and gmcp.Room.Info.name or ""):gsub("%.$", "")
 end
 
-function W.step(dir)
-  W.last, W.at = dir, getEpoch()
-  if not (W.pending and W.pending.dir == dir and W.pending.room == W.here()) then
-    W.pending = { dir = dir, room = W.here(), tries = 0 }
-  end
-  send(dir)
+-- Balance and equilibrium, read from your prompt (the same as the queue)
+local function ready()
+  local H = starlight.hunt
+  if H and H.ready then return H.ready() end
+  return true
+end
+
+-- Send the waiting step now if you can; otherwise it goes on the next
+-- prompt that shows balance and equilibrium back
+local function go(p)
+  if W.pending ~= p or W.here() ~= p.room then return end
+  if not ready() then p.waiting = true; return end
+  p.waiting = false
+  W.last, W.at = p.dir, getEpoch()
+  send(p.dir)
   W.watch()
 end
 
-local function ready()
-  local v = gmcp.Char and gmcp.Char.Vitals
-  if not v then return true end
-  return tostring(v.bal) ~= "0" and tostring(v.eq) ~= "0"
+function W.step(dir)
+  if not (W.pending and W.pending.dir == dir and W.pending.room == W.here()) then
+    W.pending = { dir = dir, room = W.here(), tries = 0 }
+  end
+  go(W.pending)
 end
 
 -- Retake the step if we're still in the same room (up to 4 times)
 function W.retry(delay)
   local p = W.pending
   if not p then return end
-  if W.retryTimer then killTimer(W.retryTimer) end
-  W.retryTimer = tempTimer(delay or 0.3, function()
-    W.retryTimer = nil
-    if W.pending ~= p or W.here() ~= p.room then return end
-    if not ready() then return W.retry(0.3) end
-    p.tries = p.tries + 1
-    if p.tries > 4 then W.pending = nil return end
-    W.last, W.at = p.dir, getEpoch()
-    send(p.dir)
-    W.watch()
-  end)
+  p.tries = p.tries + 1
+  if p.tries > 4 then W.pending = nil return end
+  if W.retryTimer then killTimer(W.retryTimer); W.retryTimer = nil end
+  if delay and delay > 0 then
+    -- only for the game's own "don't be so hasty" pause
+    W.retryTimer = tempTimer(delay, function() W.retryTimer = nil; go(p) end)
+  else
+    go(p)
+  end
 end
+
+if W.promptEvent then killAnonymousEventHandler(W.promptEvent) end
+W.promptEvent = registerAnonymousEventHandler("starlight prompt", function()
+  local p = W.pending
+  if p and p.waiting then go(p) end
+end)
 
 -- Forget the step (when a run is stopped)
 function W.cancel()
@@ -107,7 +123,8 @@ for _, pat in ipairs({
   [[^You are too (?:busy|tired) to move]],
 }) do
   table.insert(W.trigs, tempRegexTrigger(pat, function()
-    if W.pending and getEpoch() - (W.at or 0) < 3 then W.retry(0.3) end
+    -- bounced: try again the moment balance and equilibrium are back
+    if W.pending and getEpoch() - (W.at or 0) < 3 then W.retry(0) end
   end))
 end
 
