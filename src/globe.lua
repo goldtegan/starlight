@@ -181,6 +181,9 @@ end
 local DUG    = [[^You unearth a handful of golden sand!$]]
 local EMPTY  = [[^You set to work, digging furiously, but unfortunately, your effort is for naught\.$]]
 local BROKEN = [[the handle suddenly cracks, leaving the shovel useless\.$]]
+-- "You scoop up a handful of golden sand." (or Starlight's grab got there
+-- first: "You suddenly scoop up a handful of golden sand.")
+local TOOK   = [[^You (?:suddenly )?(?:scoop|pick) up (?:a|\d+) handfuls? of golden sand\.$]]
 
 function part.sand()
   G.status = "digging sand"
@@ -191,24 +194,29 @@ function part.sand()
       if G.c.sand >= G.goal then return true end
       if not walkTo(r) then return false end
       G.status = "digging sand in " .. r
-      local dug = 0
       for _ = 1, 2 do
-        if G.c.sand + dug >= G.goal then break end
+        if G.c.sand >= G.goal then break end
         send("dig")
         local ev, i = waitFor({ DUG, EMPTY, BROKEN }, 10)
         if ev == "line" and i == 3 then
           say(string.format("<red>Your shovel broke!<reset> You have %d sand. Get a new shovel, then <white>startglobe %s sand<reset> to carry on.", G.c.sand, S.dir))
           return false
         end
-        waitBalance()                               -- digging uses balance either way
-        if ev == "line" and i == 1 then dug = dug + 1 end
+        local waited = false
+        if ev == "line" and i == 1 then
+          -- pick it up straight away, before anyone else can
+          for _ = 1, 3 do
+            send("take sand")
+            local tev, ti = waitFor({ TOOK, [[^I see no "sand"]], [[^You must regain balance first\.$]] }, 4)
+            if tev == "line" and ti == 1 then G.c.sand = G.c.sand + 1; break end
+            if tev == "line" and ti == 3 then waitBalance(); waited = true
+            else break end                          -- gone, or no answer
+          end
+          -- if Starlight's grab picked it up first, the inventory says so
+          G.c.sand = math.max(G.c.sand, held("golden sand"))
+        end
+        if not waited then waitBalance() end        -- digging uses balance either way
         if ev == "line" and i == 2 then break end   -- no sand left here: next room
-      end
-      for _ = 1, (dug > 0 and 3 or 0) do            -- pick up what we dug
-        if G.c.sand >= G.goal then break end
-        send("take sand")
-        local ev, i = waitFor({ [[^You pick up (?:a|\d+) handfuls? of golden sand\.$]], [[^I see no "sand"]] }, 4)
-        if ev ~= "line" or i == 2 then break end
       end
     end
   end
