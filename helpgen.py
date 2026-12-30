@@ -12,6 +12,7 @@ TOPICS = [  # file, topic, other words that find it
   ("globe", "globe", ["globes", "sand"]),
   ("grab", "grab", ["autograb", "catch", "squid"]),
   ("verasavir", "verasavir", ["vera", "ghosts", "vv"]),
+  ("telescope", "telescope", ["sextant", "silverfur", "ojyu", "sx", "sxa"]),
   ("rings", "rings", ["ring", "enchantments", "cube"]),
   ("songbook", "songbook", ["songs", "books", "song", "book"]),
   ("people", "people", ["ppl", "colors", "colours", "names", "orgs"]),

@@ -36,7 +36,7 @@ table.insert(SH.cats, { key = "survival", title = [==[Survival]==], blurb = [==[
 table.insert(SH.cats, { key = "hunting", title = [==[Hunting]==], blurb = [==[bashing, targets, the queue, loot, your beast]==], topics = { "hunt", "targets", "fightback", "grab", "beast" } })
 table.insert(SH.cats, { key = "influencing", title = [==[Influencing]==], blurb = [==[influencing monsters]==], topics = { "influencing" } })
 table.insert(SH.cats, { key = "people", title = [==[People]==], blurb = [==[name colours, clans and channels, chat]==], topics = { "people", "clans", "chat" } })
-table.insert(SH.cats, { key = "quests", title = [==[Quests]==], blurb = [==[Verasavir, the globe run]==], topics = { "verasavir", "globe" } })
+table.insert(SH.cats, { key = "quests", title = [==[Quests]==], blurb = [==[Verasavir, the globe run, the telescope]==], topics = { "verasavir", "globe", "telescope" } })
 table.insert(SH.cats, { key = "classes", title = [==[Classes]==], blurb = [==[your class's shortcuts, tarot]==], topics = { "short", "tarot" } })
 table.insert(SH.cats, { key = "travel", title = [==[Travel]==], blurb = [==[planes, the dream circuit, transverse]==], topics = { "planes" } })
 table.insert(SH.cats, { key = "power", title = [==[Power]==], blurb = [==[pilgrims and scholars, pool links]==], topics = { "gather", "planes" } })

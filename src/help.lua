@@ -330,6 +330,32 @@ SH.words["verasavir"] = "verasavir"
 SH.words["vera"] = "verasavir"
 SH.words["ghosts"] = "verasavir"
 SH.words["vv"] = "verasavir"
+SH.topics["telescope"] = { title = [==[Silverfur Family Telescope (the sextant quest)]==], text = [==[  Your sextant plays "warmer, colder". Starlight colours each reading,
+  cold to hot, and when it locks it works out the answer for Ojyu.
+
+    sxa <number>          set A from the chalkboard (do this first)
+    sx                    where you are: A, the last reading, the answer
+    sx reset              start a fresh run (forget A and B)
+
+  The readings:
+    no gears lock                wrong area
+    a single gear to lock        right area, still far   (cold)
+    two gears to lock            getting close           (warmer)
+    the last gear refuses        one room away           (hot)
+    the bubbled glass stops      locked: the display shows B
+  Daytime ("blind yourself in the direct sun"): wait for night.
+  Cloud cover: Ojyu redirects you, so read the chalkboard again for the
+  new A.
+
+  The answer is C = the square root of (A x A + B x B), rounded:
+  say that number to Ojyu.]==] }
+table.insert(SH.order, "telescope")
+SH.words["telescope"] = "telescope"
+SH.words["sextant"] = "telescope"
+SH.words["silverfur"] = "telescope"
+SH.words["ojyu"] = "telescope"
+SH.words["sx"] = "telescope"
+SH.words["sxa"] = "telescope"
 SH.topics["rings"] = { title = [==[Rings (enchanted jewellery for your defences)]==], text = [==[    rings               probe every ring you're wearing and show a table:
                         its enchantment, charges left, and months until it
                         crumbles. Empty ones and ones about to decay are
@@ -680,7 +706,7 @@ table.insert(SH.cats, { key = "survival", title = [==[Survival]==], blurb = [==[
 table.insert(SH.cats, { key = "hunting", title = [==[Hunting]==], blurb = [==[bashing, targets, the queue, loot, your beast]==], topics = { "hunt", "targets", "fightback", "grab", "beast" } })
 table.insert(SH.cats, { key = "influencing", title = [==[Influencing]==], blurb = [==[influencing monsters]==], topics = { "influencing" } })
 table.insert(SH.cats, { key = "people", title = [==[People]==], blurb = [==[name colours, clans and channels, chat]==], topics = { "people", "clans", "chat" } })
-table.insert(SH.cats, { key = "quests", title = [==[Quests]==], blurb = [==[Verasavir, the globe run]==], topics = { "verasavir", "globe" } })
+table.insert(SH.cats, { key = "quests", title = [==[Quests]==], blurb = [==[Verasavir, the globe run, the telescope]==], topics = { "verasavir", "globe", "telescope" } })
 table.insert(SH.cats, { key = "classes", title = [==[Classes]==], blurb = [==[your class's shortcuts, tarot]==], topics = { "short", "tarot" } })
 table.insert(SH.cats, { key = "travel", title = [==[Travel]==], blurb = [==[planes, the dream circuit, transverse]==], topics = { "planes" } })
 table.insert(SH.cats, { key = "power", title = [==[Power]==], blurb = [==[pilgrims and scholars, pool links]==], topics = { "gather", "planes" } })
