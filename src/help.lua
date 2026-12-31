@@ -520,8 +520,9 @@ SH.topics["beast"] = { title = [==[Your beast]==], text = [==[  The left panel s
 
     beast name <name>     what you named it (the game doesn't show it)
     beast panel on|off    show or hide it on the left panel
-    qq                    quitting: sends BEAST DISMISS FEED first, so she
-                          feeds from her feedbag in the stable, then QQ
+    qq                    quitting: DISMOUNT (if you're riding her), then
+                          BEAST DISMISS FEED so she feeds from her feedbag
+                          in the stable, then QQ
     beast warn <percent>  after a BEAST INFO, warn if her health is under
                           this (default 40)
 
