@@ -76,18 +76,30 @@ function UP.check(install, quiet)
     return
   end
   UP.install, UP.quiet = install, quiet
-  -- dist/latest.txt on GitHub holds the newest version number
-  UP.apiFile = getMudletHomeDir() .. "/starlight_latest.txt"
-  downloadFile(UP.apiFile, UP.raw("dist/latest.txt") .. "?t=" .. os.time())
+  -- 1. ask GitHub for the newest commit. Files fetched by that commit's
+  --    id are always fresh (".../main/..." can be a few minutes stale).
+  UP.sha = nil
+  UP.shaFile = getMudletHomeDir() .. "/starlight_commit.json"
+  downloadFile(UP.shaFile, "https://api.github.com/repos/" .. repo() .. "/commits/main")
   if not quiet then say("Checking GitHub for a new version...") end
 end
 
+-- 2. dist/latest.txt holds the newest version number
+function UP.fetchLatest()
+  UP.apiFile = getMudletHomeDir() .. "/starlight_latest.txt"
+  downloadFile(UP.apiFile, UP.raw("dist/latest.txt") .. "?t=" .. os.time())
+end
+
 function UP.raw(path)
-  return "https://raw.githubusercontent.com/" .. repo() .. "/main/" .. path
+  return "https://raw.githubusercontent.com/" .. repo() .. "/" .. (UP.sha or "main") .. "/" .. path
 end
 
 local function onDone(_, file)
-  if file == UP.apiFile then
+  if file == UP.shaFile then
+    local f = io.open(file); local text = f and f:read("*a"); if f then f:close() end
+    UP.sha = text and text:match('"sha"%s*:%s*"(%x+)"')
+    UP.fetchLatest()
+  elseif file == UP.apiFile then
     local f = io.open(file); local text = f and f:read("*a"); if f then f:close() end
     local latest = text and text:match("(%d+%.%d+[%.%d]*)")
     S.lastCheck = os.time(); save()
@@ -116,6 +128,7 @@ local function onDone(_, file)
 end
 
 local function onError(_, err, file)
+  if file == UP.shaFile then UP.sha = nil; UP.fetchLatest(); return end
   if file == UP.apiFile or file == UP.pkgFile then
     say("Couldn't reach GitHub: " .. tostring(err))
   end
