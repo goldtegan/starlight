@@ -80,7 +80,7 @@ function UP.check(install, quiet)
   --    id are always fresh (".../main/..." can be a few minutes stale).
   UP.sha = nil
   UP.shaFile = getMudletHomeDir() .. "/starlight_commit.json"
-  downloadFile(UP.shaFile, "https://api.github.com/repos/" .. repo() .. "/commits/main")
+  downloadFile(UP.shaFile, "https://api.github.com/repos/" .. repo() .. "/commits/main?t=" .. os.time())
   if not quiet then say("Checking GitHub for a new version...") end
 end
 
