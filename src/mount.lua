@@ -12,6 +12,10 @@
     mount set <what>      what to VAULT onto, e.g. mount set bear
                           (Starlight also learns it from your own VAULT)
 
+  If the mapper tries to gallop while you're on foot ("You need to be
+  riding a proper mount to gallop"), Starlight vaults on and carries on
+  with that step.
+
   Getting back on waits for balance and equilibrium on your prompt, like
   everything else, and only tries once each time you're knocked off.
 --]]
@@ -72,6 +76,10 @@ local function a(p, f) table.insert(M.aliases, tempAlias(p, f)) end
 -- "You easily vault onto the back of a gilded-winter she-bear."
 t([[^You (?:\w+ )?(?:vault|leap|swing|climb|hop|jump)\b.*?\b(?:onto|upon|astride) (?:the back of )?(.+?)\.$]], function()
   M.set(true, matches[2]); M.waiting = false
+  if M.galloping then
+    M.galloping = false
+    if M.lastGallop then starlight.act(M.lastGallop, true); M.lastGallop = nil end
+  end
   -- the VAULT that worked is the one to use again
   if M.tried and M.tried ~= S.target then S.target = M.tried; save() end
 end)
@@ -92,10 +100,31 @@ t([[^You (?:are|get) (?:thrown|knocked|flung|bucked|tossed|dragged|pulled) (?:of
 t([[^You (?:fall|tumble|slide|topple) (?:off|from)]], knocked)
 t([[ (?:throws|knocks|flings|bucks|tosses|drags|pulls|yanks|sweeps) you (?:off|from|out of)]], knocked)
 
+-- the mapper tries to gallop while you're on foot: get on, then carry on
+-- with the step it wanted ("You need to be riding a proper mount to gallop.")
+t([[^You need to be riding a proper mount to gallop\.$]], function()
+  M.set(false)
+  if M.galloping then return end            -- already getting on
+  if not S.target then
+    say("You're on foot. Type <white>vault WHAT<reset> once and Starlight will do it for you from then on.")
+    return
+  end
+  M.galloping = true
+  say("On foot: vaulting onto your <white>" .. S.target .. "<reset>, then on we go.")
+  starlight.act("vault " .. S.target, true)
+end)
+t([[^You do not see that beast here to vault\.$]], function()
+  if M.galloping then
+    M.galloping, M.lastGallop = false, nil
+    say("<red>Your beast isn't here.<reset> Summon her first (beast summon " .. (S.target or "WHAT") .. ").")
+  end
+end)
+
 -- learn what you vault onto from your own commands
 M.sendEv = registerAnonymousEventHandler("sysDataSendRequest", function(_, cmd)
   local what = cmd and cmd:lower():match("^%s*vault%s+(%S+)")
   if what then M.tried = what end          -- kept only if the vault works
+  if cmd and cmd:lower():match("^%s*gallop%s+%S+") then M.lastGallop = cmd end
 end)
 
 a([[^(?i)mon$]], function() expandAlias("mount auto on") end)

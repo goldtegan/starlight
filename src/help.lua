@@ -525,6 +525,10 @@ SH.topics["mount"] = { title = [==[Mount]==], text = [==[  Knows whether you're 
     mount set <what>      what to VAULT onto, e.g. mount set bear
                           (Starlight also learns it from your own VAULT)
 
+  If the mapper tries to gallop while you're on foot ("You need to be
+  riding a proper mount to gallop"), Starlight vaults on and carries on
+  with that step.
+
   Getting back on waits for balance and equilibrium on your prompt, like
   everything else, and only tries once each time you're knocked off.]==] }
 table.insert(SH.order, "mount")
