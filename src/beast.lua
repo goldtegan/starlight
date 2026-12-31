@@ -63,32 +63,54 @@ local function trig(p, fn) table.insert(B.trigs, tempRegexTrigger(p, fn)) end
 -- well-fed." Starlight keeps the last reading for the panel, with how long
 -- ago it was. (Lusternians on the forums say a beast eats one feed each
 -- Lusternian day, about an hour, and a full feedbag lasts about 5.)
--- "Her feedbag is brimming with food and she is looking well-fed."
--- "Her feedbag is nearly empty! She is emaciated and looks unhealthy."
-trig([[^(?:Her|His|Its) feedbag is ]], function()
-  local text = getCurrentLine()
-  local bag = text:match("[Ff]eedbag is (.-)[%.!]") or text:match("[Ff]eedbag is (.-) and [sh][he]")
-  bag = text:match("[Ff]eedbag is (.-) and %a+ is ") or bag
-  local state = text:match("[%.!] ?%a+ is (.-)[%.!]") or text:match(" and %a+ is (.-)[%.!]")
-  if state then state = state:gsub("^looking ", ""):gsub("^feeling ", ""):gsub(" and looks .*$", "") end
-  S.feed = { bag = bag or "?", state = state or "?", at = os.time() }; changed()
+-- PROBE her: the feedbag line has five steps, each one feed apart:
+--   brimming with food      / looking well-fed         -> well-fed
+--   nearly full             / looking quite nourished  -> nourished
+--   could use replenishing  / the first signs of hunger -> hungry
+--   getting low             / signs of malnourishment  -> malnourished
+--   nearly empty!           / emaciated, looks unhealthy -> emaciated
+B.FEEDSTEPS = {
+  { "brimming",   "well-fed",     "#7fd68a" },
+  { "nearly full", "nourished",   "#7fd68a" },
+  { "replenish",  "hungry",       "#e8c766" },
+  { "getting low", "malnourished", "#ff9f43" },
+  { "empty",      "emaciated",    "#ff6b6b" },
+}
+trig([[^(?:Her|His|Its) feedbag ]], function()
+  local text = getCurrentLine():lower()
+  for i, st in ipairs(B.FEEDSTEPS) do
+    if text:find(st[1], 1, true) then
+      S.feed = { step = i, state = st[2], at = os.time() }; changed()
+      return
+    end
+  end
+  -- a wording Starlight hasn't seen: keep it as it is
+  local state = text:match("[%.!,] ?%a+ is (.-)[%.!]") or text:match("[%.!,] ?%a+ shows (.-)[%.!]")
+             or text:match(" and %a+ is (.-)[%.!]")
+  S.feed = { state = state or "?", at = os.time() }; changed()
 end)
+
 
 -- filling the feedbag (BEAST FILL FEEDBAG WITH FEED): either it goes in,
 -- or "The feedbag is already completely full. No more may be added."
-local function bagNow(bag)
-  S.feed = { bag = bag, state = (S.feed and S.feed.state) or "fed", at = os.time() }; changed()
+-- each feed you add moves her up one step; a full bag is the top
+local function bagNow(full)
+  local step = S.feed and S.feed.step
+  step = full and 1 or math.max(1, (step or 2) - 1)
+  S.feed = { step = step, state = B.FEEDSTEPS[step][2], at = os.time() }; changed()
 end
-trig([[^The feedbag is already completely full]], function() bagNow("completely full") end)
+trig([[^The feedbag is already completely full]], function() bagNow(true) end)
 if B.fillEv then killAnonymousEventHandler(B.fillEv) end
 B.fillEv = registerAnonymousEventHandler("sysDataSendRequest", function(_, cmd)
   if cmd and cmd:lower():match("^%s*beast%s+fill%s+feedbag") then B.fillAt = os.time() end
 end)
 trig([[feedbag]], function()
   -- the game's answer to your fill (anything but "already full") = topped up
-  if B.fillAt and os.time() - B.fillAt <= 3 and not getCurrentLine():find("already") then
+  local line = getCurrentLine()
+  if B.fillAt and os.time() - B.fillAt <= 3 and not line:find("already")
+     and not line:find("^%a+ feedbag ") then
     B.fillAt = nil
-    bagNow("topped up")
+    bagNow(false)
   end
 end)
 
@@ -98,17 +120,12 @@ function B.feedText()
   local f = S.feed
   if not f then return "probe her", "#e8c766" end
   local mins = math.floor((os.time() - (f.at or os.time())) / 60)
-  local ago = mins < 1 and "just now" or (mins < 60 and (mins .. "m ago") or (math.floor(mins / 60) .. "h ago"))
-  local st = (f.state or ""):lower()
-  local bag = (f.bag or ""):lower()
-  local col = "#7fd68a"
-  if st:find("starv") or st:find("famish") or st:find("emaciat") or st:find("unhealthy")
-     or st:find("gaunt") or st:find("skeletal") or bag:find("empty") then col = "#ff6b6b"
-  elseif st:find("hungry") or st:find("thin") or bag:find("low") or bag:find("half") or bag:find("few") or bag:find("little") or mins >= 120 then
-    col = "#e8c766"
-  end
-  -- at a glance: just how she is ("well-fed"); the colour covers the rest
-  return (st ~= "" and st or "fed"), col
+  local step = f.step and B.FEEDSTEPS[f.step]
+  local label = step and step[2] or (f.state or "?")
+  local col = step and step[3] or "#e8c766"
+  -- a full bag lasts her about 2-3 hours: past 2 hours, take a look
+  if mins >= 120 and col == "#7fd68a" then col = "#e8c766" end
+  return label, col
 end
 -- BEAST INFO lines
 trig([[^\| (.+?) -{3,} #(\d+)\|$]], function()
