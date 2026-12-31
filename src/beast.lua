@@ -88,7 +88,7 @@ end)
 -- colour: green fine, gold worth a look, red feed her now
 function B.feedText()
   local f = S.feed
-  if not f then return "feedbag ? (probe her)", "#e8c766" end
+  if not f then return "probe her", "#e8c766" end
   local mins = math.floor((os.time() - (f.at or os.time())) / 60)
   local ago = mins < 1 and "just now" or (mins < 60 and (mins .. "m ago") or (math.floor(mins / 60) .. "h ago"))
   local st = (f.state or ""):lower()
@@ -98,7 +98,8 @@ function B.feedText()
   elseif st:find("hungry") or bag:find("low") or bag:find("half") or bag:find("few") or bag:find("little") or mins >= 240 then
     col = "#e8c766"
   end
-  return "feedbag " .. bag .. " · " .. st .. " (" .. ago .. ")", col
+  -- at a glance: just how she is ("well-fed"); the colour covers the rest
+  return (st ~= "" and st or "fed"), col
 end
 -- BEAST INFO lines
 trig([[^\| (.+?) -{3,} #(\d+)\|$]], function()
