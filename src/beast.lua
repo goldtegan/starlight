@@ -16,7 +16,7 @@
   Her feedbag: PROBE her now and then ("Her feedbag is brimming with food
   and she is looking well-fed.") and the panel keeps that reading, with
   how long ago it was. Green is fine, gold means take a look (or it's
-  been 4 hours), red means feed her. Filling the feedbag counts too.
+  been 2 hours), red means feed her. Filling the feedbag counts too.
 
   Summoning on login (you can have a beast for each job):
     beast login ask       when you log in, offer each beast to summon (default)
@@ -104,7 +104,7 @@ function B.feedText()
   local col = "#7fd68a"
   if st:find("starv") or st:find("famish") or st:find("emaciat") or st:find("unhealthy")
      or st:find("gaunt") or st:find("skeletal") or bag:find("empty") then col = "#ff6b6b"
-  elseif st:find("hungry") or st:find("thin") or bag:find("low") or bag:find("half") or bag:find("few") or bag:find("little") or mins >= 240 then
+  elseif st:find("hungry") or st:find("thin") or bag:find("low") or bag:find("half") or bag:find("few") or bag:find("little") or mins >= 120 then
     col = "#e8c766"
   end
   -- at a glance: just how she is ("well-fed"); the colour covers the rest

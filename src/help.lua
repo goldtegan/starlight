@@ -548,7 +548,7 @@ SH.topics["beast"] = { title = [==[Your beast]==], text = [==[  The left panel s
   Her feedbag: PROBE her now and then ("Her feedbag is brimming with food
   and she is looking well-fed.") and the panel keeps that reading, with
   how long ago it was. Green is fine, gold means take a look (or it's
-  been 4 hours), red means feed her. Filling the feedbag counts too.
+  been 2 hours), red means feed her. Filling the feedbag counts too.
 
   Summoning on login (you can have a beast for each job):
     beast login ask       when you log in, offer each beast to summon (default)
