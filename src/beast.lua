@@ -168,7 +168,11 @@ function B.offer()
   local words = {}
   for w in pairs(S.beasts) do table.insert(words, w) end
   table.sort(words)
-  if #words == 0 then return end
+  if #words == 0 then
+    starlight.put("<white>[<gold>beast<white>]<reset> Summon a beast once (e.g. <gold>beast summon bear<reset>) " ..
+      "and Starlight will offer it here every time you log in.")
+    return
+  end
   starlight.put("<white>[<gold>beast<white>]<reset> Summon a beast?")
   for _, w in ipairs(words) do
     echo("   ")
