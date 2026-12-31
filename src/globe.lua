@@ -218,8 +218,9 @@ function part.sand()
       if G.c.sand >= G.goal then return true end
       if not walkTo(r) then return false end
       G.status = "digging sand in " .. r
+      -- always dig a room out (both handfuls) once you're there, even if
+      -- the first one makes the goal
       for _ = 1, 2 do
-        if G.c.sand >= G.goal then break end
         send("dig")
         local ev, i = waitFor({ DUG, EMPTY, BROKEN }, 10)
         waitPrompt()                                -- the prompt after the dig: now off balance
@@ -244,6 +245,8 @@ function part.sand()
         if not waited then waitBalance() end        -- digging uses balance either way
         if ev == "line" and i == 2 then break end   -- no sand left here: next room
       end
+      G.c.sand = math.max(G.c.sand, held("golden sand"))
+      say(string.format("Sand: <white>%d<reset> of %d.", G.c.sand, G.goal))
     end
   end
   if G.c.sand < G.goal then say("<yellow>Only got " .. G.c.sand .. " sand - carrying on with that.") end
