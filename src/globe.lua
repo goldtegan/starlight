@@ -60,6 +60,7 @@ G.c = G.c or {}            -- counters for the current run
 G.token = G.token or 0
 
 local function clearWait()
+  if G.readyEvent then killAnonymousEventHandler(G.readyEvent); G.readyEvent = nil end
   for _, id in ipairs(G.waitTriggers or {}) do killTrigger(id) end
   if G.waitTimer then killTimer(G.waitTimer) end
   G.waitTriggers, G.waitTimer, G.waitRoom = {}, nil, nil
@@ -142,8 +143,31 @@ local function walkTo(target)
   return false
 end
 
-local function waitBalance()
-  waitFor({ [[^You have recovered balance on all limbs\.$]] }, 12)
+-- Wait for the next prompt (so the balance it shows is up to date)
+local function waitPrompt(timeout)
+  local tok = G.token
+  G.readyEvent = registerAnonymousEventHandler("starlight prompt", function()
+    tempTimer(0, function() G.resume(tok, "prompt") end)
+  end)
+  G.waitTimer = tempTimer(timeout or 3, function() G.resume(tok, "timeout") end)
+  coroutine.yield()
+end
+
+-- Wait until your prompt shows balance and equilibrium ("ex"). Goes on
+-- straight away if you already have them.
+local function waitBalance(timeout)
+  local H = starlight.hunt
+  if not (H and H.ready) then
+    waitFor({ [[^You have recovered balance on all limbs\.$]] }, timeout or 12)
+    return
+  end
+  if H.ready() then return end
+  local tok = G.token
+  G.readyEvent = registerAnonymousEventHandler("starlight prompt", function()
+    if H.ready() then tempTimer(0, function() G.resume(tok, "ready") end) end
+  end)
+  G.waitTimer = tempTimer(timeout or 12, function() G.resume(tok, "timeout") end)
+  coroutine.yield()
 end
 
 local function lower(s) return (s or ""):lower() end
@@ -198,6 +222,7 @@ function part.sand()
         if G.c.sand >= G.goal then break end
         send("dig")
         local ev, i = waitFor({ DUG, EMPTY, BROKEN }, 10)
+        waitPrompt()                                -- the prompt after the dig: now off balance
         if ev == "line" and i == 3 then
           say(string.format("<red>Your shovel broke!<reset> You have %d sand. Get a new shovel, then <white>startglobe %s sand<reset> to carry on.", G.c.sand, S.dir))
           return false
@@ -206,6 +231,7 @@ function part.sand()
         if ev == "line" and i == 1 then
           -- pick it up straight away, before anyone else can
           for _ = 1, 3 do
+            waitBalance(); waited = true           -- taking needs balance too
             send("take sand")
             local tev, ti = waitFor({ TOOK, [[^I see no "sand"]], [[^You must regain balance first\.$]] }, 4)
             if tev == "line" and ti == 1 then G.c.sand = G.c.sand + 1; break end
