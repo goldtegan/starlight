@@ -16,7 +16,7 @@
   Someone teleporting to you (INCOMING, then who ARRIVED), your teleport
   being stopped, timeslip going off (ATTACKED), and someone looking
   upon you from afar (WATCHED, name in their city colour) get warnings too.
-  Your own teleport and ascending messages shimmer gold, silver and purple.
+  Your own teleport and ascending messages fade gold -> white -> purple.
 
   Your own teleport ("You tug upon the aether strands...") fades through
   violet, silver and gold, with where you're going in gold.
@@ -173,52 +173,52 @@ trig([[\b([A-Z][a-z]+) (?:emerges|appears|arrives|steps (?:out|forth))]], functi
   AL.later(string.format("\n<black:orange_red> ⚠ ARRIVED ⚠ <reset> <%s>%s<reset> <orange>teleported in<reset>\n", col, matches[2]))
 end)
 
--- Your own teleports (to the Pool of Stars, to a person, ascending) shimmer
--- gold, silver and purple, letter by letter. Only the game's plain grey
--- is recoloured, so a name in white or in a city colour stays as it is.
--- Bright tones only: no dull grey.
--- bright gold -> pale gold -> starlight silver -> lavender -> purple, and
--- back again (no jump from purple straight to gold)
-local SH = {
-  { 255, 215, 0 }, { 255, 228, 110 }, { 255, 242, 190 }, { 245, 245, 255 },
-  { 232, 232, 255 }, { 215, 195, 255 }, { 195, 150, 255 }, { 175, 115, 250 },
-}
-AL.SHIMMER = {}
-for i = 1, #SH do table.insert(AL.SHIMMER, SH[i]) end
-for i = #SH - 1, 2, -1 do table.insert(AL.SHIMMER, SH[i]) end
-AL.shimmerPhase = 0
+-- Your own teleports (to the Pool of Stars, to a person, ascending) fade
+-- in one smooth ombre across the whole message: gold, to starlight white,
+-- to purple. Only the game's plain grey is recoloured, so a name in white
+-- or in a city colour stays as it is.
+AL.OMBRE = { { 255, 200, 40 }, { 255, 225, 130 }, { 255, 245, 215 }, { 255, 255, 255 },
+             { 220, 210, 255 }, { 190, 160, 255 }, { 160, 110, 245 } }
+local function ombreAt(t)
+  local st = AL.OMBRE
+  if t < 0 then t = 0 elseif t > 1 then t = 1 end
+  local n = #st - 1
+  local k = math.min(math.floor(t * n), n - 1)
+  local f = t * n - k
+  local a, b = st[k + 1], st[k + 2]
+  return math.floor(a[1] + (b[1] - a[1]) * f + 0.5), math.floor(a[2] + (b[2] - a[2]) * f + 0.5),
+         math.floor(a[3] + (b[3] - a[3]) * f + 0.5)
+end
 function AL.shimmerLine()
   local text = getCurrentLine()
-  local n = #AL.SHIMMER
   for i = 1, #text do
+    AL.ombrePos = AL.ombrePos + 1
     if text:sub(i, i) ~= " " then
       selectSection(i - 1, 1)
       local r, g, b = getFgColor()
       if r == 192 and g == 192 and b == 192 then
-        AL.shimmerPhase = AL.shimmerPhase + 1
-        local c = AL.SHIMMER[(AL.shimmerPhase % n) + 1]
-        setFgColor(c[1], c[2], c[3])
+        setFgColor(ombreAt(AL.ombrePos / AL.ombreTotal))
       end
     end
   end
+  AL.ombrePos = AL.ombrePos + 1            -- the line break counts as a space
   deselect(); resetFormat()
   return text:find("%.%s*$") ~= nil      -- the sentence has ended
 end
-function AL.shimmer()
-  AL.shimmerPhase = 0
+-- total = roughly how long the whole message is, so the fade ends on its last letter
+function AL.shimmer(total)
+  AL.ombrePos, AL.ombreTotal = 0, total
   if AL.shimmerLine() then return end
   -- the game wraps long lines: carry on over the next few until the full stop
-  tempLineTrigger(1, 3, function()
-    if AL.shimmering then
-      if AL.shimmerLine() then AL.shimmering = false end
-    end
-  end)
   AL.shimmering = true
+  tempLineTrigger(1, 3, function()
+    if AL.shimmering and AL.shimmerLine() then AL.shimmering = false end
+  end)
 end
-trig([[^Effervescent motes of light conduct a graceful dance about your form]], AL.shimmer)
-trig([[^The motes swirl rapidly about your figure as you languidly stretch a hand]], AL.shimmer)
-trig([[^You spread your arms wide, and the air between your hands begins to warp]], AL.shimmer)
-trig([[^You fold space and a swirling gateway of brilliant light pierces the air]], AL.shimmer)
+trig([[^Effervescent motes of light conduct a graceful dance about your form]], function() AL.shimmer(160) end)
+trig([[^The motes swirl rapidly about your figure as you languidly stretch a hand]], function() AL.shimmer(207) end)
+trig([[^You spread your arms wide, and the air between your hands begins to warp]], function() AL.shimmer(177) end)
+trig([[^You fold space and a swirling gateway of brilliant light pierces the air]], function() AL.shimmer(254) end)
 
 -- Someone is watching you from afar. The line itself is left alone, so
 -- their name keeps its city colour; the banner says who, in that colour.
