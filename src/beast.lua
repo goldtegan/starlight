@@ -63,9 +63,17 @@ local function trig(p, fn) table.insert(B.trigs, tempRegexTrigger(p, fn)) end
 -- well-fed." Starlight keeps the last reading for the panel, with how long
 -- ago it was. (Lusternians on the forums say a beast eats one feed each
 -- Lusternian day, about an hour, and a full feedbag lasts about 5.)
-trig([[^(?:Her|His|Its) feedbag is (.+?) and (?:she|he|it) is (?:looking |feeling )?(.+?)\.$]], function()
-  S.feed = { bag = matches[2], state = matches[3], at = os.time() }; changed()
+-- "Her feedbag is brimming with food and she is looking well-fed."
+-- "Her feedbag is nearly empty! She is emaciated and looks unhealthy."
+trig([[^(?:Her|His|Its) feedbag is ]], function()
+  local text = getCurrentLine()
+  local bag = text:match("[Ff]eedbag is (.-)[%.!]") or text:match("[Ff]eedbag is (.-) and [sh][he]")
+  bag = text:match("[Ff]eedbag is (.-) and %a+ is ") or bag
+  local state = text:match("[%.!] ?%a+ is (.-)[%.!]") or text:match(" and %a+ is (.-)[%.!]")
+  if state then state = state:gsub("^looking ", ""):gsub("^feeling ", ""):gsub(" and looks .*$", "") end
+  S.feed = { bag = bag or "?", state = state or "?", at = os.time() }; changed()
 end)
+
 -- filling the feedbag (BEAST FILL FEEDBAG WITH FEED): either it goes in,
 -- or "The feedbag is already completely full. No more may be added."
 local function bagNow(bag)
@@ -94,8 +102,9 @@ function B.feedText()
   local st = (f.state or ""):lower()
   local bag = (f.bag or ""):lower()
   local col = "#7fd68a"
-  if st:find("starv") or st:find("famish") or bag:find("empty") then col = "#ff6b6b"
-  elseif st:find("hungry") or bag:find("low") or bag:find("half") or bag:find("few") or bag:find("little") or mins >= 240 then
+  if st:find("starv") or st:find("famish") or st:find("emaciat") or st:find("unhealthy")
+     or st:find("gaunt") or st:find("skeletal") or bag:find("empty") then col = "#ff6b6b"
+  elseif st:find("hungry") or st:find("thin") or bag:find("low") or bag:find("half") or bag:find("few") or bag:find("little") or mins >= 240 then
     col = "#e8c766"
   end
   -- at a glance: just how she is ("well-fed"); the colour covers the rest
