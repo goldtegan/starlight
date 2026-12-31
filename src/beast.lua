@@ -13,9 +13,10 @@
     beast warn <percent>  after a BEAST INFO, warn if her health is under
                           this (default 40)
 
-  The panel shows when she last ate ("fed 12m ago"), and once Starlight
-  has seen how long a meal lasts her, when the next one is due ("feed in
-  ~20m", then "feed now"). It turns red if she says she's hungry.
+  Her feedbag: PROBE her now and then ("Her feedbag is brimming with food
+  and she is looking well-fed.") and the panel keeps that reading, with
+  how long ago it was. Green is fine, gold means take a look (or it's
+  been 4 hours), red means feed her. Filling the feedbag counts too.
 
   Summoning on login (you can have a beast for each job):
     beast login ask       when you log in, offer each beast to summon (default)
@@ -57,45 +58,34 @@ for _, id in ipairs(B.trigs or {}) do killTrigger(id) end
 B.trigs = {}
 local function trig(p, fn) table.insert(B.trigs, tempRegexTrigger(p, fn)) end
 
--- Feeding: when she last ate, and whether she's said she's hungry. Once
--- Starlight has seen how long she goes between a meal and getting hungry,
--- it says when the next feed is due.
-local function fed()
-  S.fedAt, S.hungry = os.time(), false; changed()
-end
-trig([[^You have ordered your beast to feed]], fed)
-trig([[ (?:eats|feeds|munches|chews) (?:hungrily |happily |contentedly )?(?:from|out of) (?:her|his|its) feedbag]], fed)
-trig([[^(?:You feed|You give) .+ (?:to your beast|feed to)]], fed)
-local function mine(text)
-  text = (text or ""):lower()
-  if text:find("your beast", 1, true) or text:find("your mount", 1, true) then return true end
-  for _, what in pairs(S.beasts or {}) do
-    if text:find(what:lower(), 1, true) then return true end
-  end
-  local sp = S.info and S.info.species
-  return sp and text:find(sp:lower(), 1, true) ~= nil
-end
-local function hungry()
-  if not mine(matches[1] and getCurrentLine()) then return end   -- someone else's animal
-  if not S.hungry and S.fedAt then
-    S.hungerAfter = os.time() - S.fedAt      -- learn how long a meal lasts
-  end
-  S.hungry = true; changed()
-end
-trig([[(?:is|looks|seems|grows|feels) (?:very |rather |a little )?(?:hungry|famished|starving|ravenous)]], hungry)
-trig([[stomach (?:growls|rumbles)]], hungry)
+-- Feeding. PROBE her and the game says how full her feedbag is and how
+-- she's doing: "Her feedbag is brimming with food and she is looking
+-- well-fed." Starlight keeps the last reading for the panel, with how long
+-- ago it was. (Lusternians on the forums say a beast eats one feed each
+-- Lusternian day, about an hour, and a full feedbag lasts about 5.)
+trig([[^(?:Her|His|Its) feedbag is (.+?) and (?:she|he|it) is (?:looking |feeling )?(.+?)\.$]], function()
+  S.feed = { bag = matches[2], state = matches[3], at = os.time() }; changed()
+end)
+-- filling the feedbag
+trig([[^You (?:fill|stuff|top up|pour) .*feedbag]], function()
+  S.feed = { bag = "freshly filled", state = (S.feed and S.feed.state) or "fed", at = os.time() }; changed()
+end)
 
--- for the panel: "fed 12m ago", "feed in ~20m", or HUNGRY
+-- for the panel: the feedbag, how she is, how long ago you looked; and a
+-- colour: green fine, gold worth a look, red feed her now
 function B.feedText()
-  if S.hungry then return "hungry", true end
-  if not S.fedAt then return "fed ?", false end
-  local ago = math.floor((os.time() - S.fedAt) / 60)
-  if S.hungerAfter then
-    local left = math.floor((S.hungerAfter - (os.time() - S.fedAt)) / 60)
-    if left <= 0 then return "feed now", true end
-    return "feed in ~" .. left .. "m", false
+  local f = S.feed
+  if not f then return "feedbag ? (probe her)", "#e8c766" end
+  local mins = math.floor((os.time() - (f.at or os.time())) / 60)
+  local ago = mins < 1 and "just now" or (mins < 60 and (mins .. "m ago") or (math.floor(mins / 60) .. "h ago"))
+  local st = (f.state or ""):lower()
+  local bag = (f.bag or ""):lower()
+  local col = "#7fd68a"
+  if st:find("starv") or st:find("famish") or bag:find("empty") then col = "#ff6b6b"
+  elseif st:find("hungry") or bag:find("low") or bag:find("half") or bag:find("few") or bag:find("little") or mins >= 240 then
+    col = "#e8c766"
   end
-  return "fed " .. ago .. "m ago", false
+  return "feedbag " .. bag .. " · " .. st .. " (" .. ago .. ")", col
 end
 -- BEAST INFO lines
 trig([[^\| (.+?) -{3,} #(\d+)\|$]], function()

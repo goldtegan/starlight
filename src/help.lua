@@ -545,9 +545,10 @@ SH.topics["beast"] = { title = [==[Your beast]==], text = [==[  The left panel s
     beast warn <percent>  after a BEAST INFO, warn if her health is under
                           this (default 40)
 
-  The panel shows when she last ate ("fed 12m ago"), and once Starlight
-  has seen how long a meal lasts her, when the next one is due ("feed in
-  ~20m", then "feed now"). It turns red if she says she's hungry.
+  Her feedbag: PROBE her now and then ("Her feedbag is brimming with food
+  and she is looking well-fed.") and the panel keeps that reading, with
+  how long ago it was. Green is fine, gold means take a look (or it's
+  been 4 hours), red means feed her. Filling the feedbag counts too.
 
   Summoning on login (you can have a beast for each job):
     beast login ask       when you log in, offer each beast to summon (default)
@@ -618,8 +619,8 @@ SH.topics["gui"] = { title = [==[GUI (left panel)]==], text = [==[    YOU      a
              next target after it
     PLAYERS  who else is in the room, in their org's colour
              (a gold star = your huntgroup)
-    BEAST    your beast: name, level out of 12, health, when she last
-             ate (or is due), mounted or not mounted
+    BEAST    your beast: name, level out of 12, health, ready or busy,
+             mounted or not, and her feedbag from your last PROBE
              (type BEAST INFO to refresh; beast name <name> to name it)
     DENIZENS the creatures in the room (your Bloom targets in rose)
     ITEMS    what's lying in the room
