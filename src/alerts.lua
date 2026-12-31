@@ -176,11 +176,16 @@ end)
 -- Your own teleports (to the Pool of Stars, to a person, ascending) shimmer
 -- gold, silver and purple, letter by letter. Only the game's plain grey
 -- is recoloured, so a name in white or in a city colour stays as it is.
-AL.SHIMMER = {
-  { 255, 215, 0 }, { 240, 200, 90 }, { 220, 210, 200 }, { 200, 200, 215 },
-  { 192, 192, 210 }, { 190, 160, 230 }, { 165, 110, 225 }, { 150, 80, 210 },
-  { 175, 120, 200 }, { 215, 170, 140 },
+-- Bright tones only: no dull grey.
+-- bright gold -> pale gold -> starlight silver -> lavender -> purple, and
+-- back again (no jump from purple straight to gold)
+local SH = {
+  { 255, 215, 0 }, { 255, 228, 110 }, { 255, 242, 190 }, { 245, 245, 255 },
+  { 232, 232, 255 }, { 215, 195, 255 }, { 195, 150, 255 }, { 175, 115, 250 },
 }
+AL.SHIMMER = {}
+for i = 1, #SH do table.insert(AL.SHIMMER, SH[i]) end
+for i = #SH - 1, 2, -1 do table.insert(AL.SHIMMER, SH[i]) end
 AL.shimmerPhase = 0
 function AL.shimmerLine()
   local text = getCurrentLine()
