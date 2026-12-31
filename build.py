@@ -4,11 +4,11 @@ import html, os, sys, zipfile, datetime, subprocess
 subprocess.run([sys.executable, "helpgen.py"], check=True)
 NAME = "Starlight"
 # On GitHub the version comes from the release tag (v0.71 -> 0.71)
-VERSION = os.environ.get("STARLIGHT_VERSION", "1.50").lstrip("v")
+VERSION = os.environ.get("STARLIGHT_VERSION", "1.51").lstrip("v")
 SCREEN = os.environ.get("STARLIGHT_SCREEN", "")   # laptop: a build for a 13" screen
 OUT = NAME + ("-MacBook" if SCREEN == "laptop" else "")
 REPO = os.environ.get("GITHUB_REPOSITORY", os.environ.get("STARLIGHT_REPO", "goldtegan/starlight"))
-MODULES = [("Updates", "src/update.lua"), ("Curing profiles", "src/curing.lua"), ("Defences", "src/defences.lua"), ("Afflictions", "src/afflictions.lua"), ("Hunt", "src/hunt.lua"), ("Fight back", "src/aggro.lua"), ("Walk", "src/walk.lua"), ("Gather", "src/gather.lua"), ("Planes", "src/planes.lua"), ("Globe run", "src/globe.lua"), ("Grab", "src/grab.lua"), ("Targets", "src/targets.lua"), ("Quest kit", "src/questkit.lua"), ("Verasavir", "src/verasavir.lua"), ("Telescope", "src/telescope.lua"), ("Rings", "src/rings.lua"), ("Songs and books", "src/songbook.lua"), ("People", "src/people.lua"), ("Clans", "src/clans.lua"), ("Portal alerts", "src/alerts.lua"), ("Shopping", "src/shop.lua"), ("Tarot", "src/tarot.lua"), ("Beast", "src/beast.lua"), ("Shortcuts", "src/shortcuts.lua"), ("GUI", "src/gui.lua"), ("Right panel", "src/rightgui.lua"), ("Help", "src/help.lua")]
+MODULES = [("Updates", "src/update.lua"), ("Curing profiles", "src/curing.lua"), ("Defences", "src/defences.lua"), ("Afflictions", "src/afflictions.lua"), ("Hunt", "src/hunt.lua"), ("Fight back", "src/aggro.lua"), ("Walk", "src/walk.lua"), ("Gather", "src/gather.lua"), ("Planes", "src/planes.lua"), ("Globe run", "src/globe.lua"), ("Grab", "src/grab.lua"), ("Targets", "src/targets.lua"), ("Quest kit", "src/questkit.lua"), ("Verasavir", "src/verasavir.lua"), ("Telescope", "src/telescope.lua"), ("Rings", "src/rings.lua"), ("Songs and books", "src/songbook.lua"), ("People", "src/people.lua"), ("Clans", "src/clans.lua"), ("Portal alerts", "src/alerts.lua"), ("Shopping", "src/shop.lua"), ("Tarot", "src/tarot.lua"), ("Beast", "src/beast.lua"), ("Mount", "src/mount.lua"), ("Shortcuts", "src/shortcuts.lua"), ("GUI", "src/gui.lua"), ("Right panel", "src/rightgui.lua"), ("Help", "src/help.lua")]
 
 version_lua = f'starlight = starlight or {{}}\nstarlight.VERSION = "{VERSION}"\nstarlight.REPO = "{REPO}"\n' + (f'starlight.SCREEN = "{SCREEN}"\n' if SCREEN else "")
 scripts = f'''      <Script isActive="yes" isFolder="no">

@@ -1,0 +1,112 @@
+--[[
+  Starlight - Mount
+  ----------------------------------------------------------------------
+  Knows whether you're riding, shows a ♞ on your prompt while you are,
+  and (if you want) gets you back on when something knocks you off.
+
+    mount                 are you riding, what, and is auto on
+    mount auto on|off     get back on by itself after being knocked off
+                          (never after you DISMOUNT yourself, so you can
+                          step down to fly or whatever you like)
+    mount set <what>      what to VAULT onto, e.g. mount set bear
+                          (Starlight also learns it from your own VAULT)
+
+  Getting back on waits for balance and equilibrium on your prompt, like
+  everything else, and only tries once each time you're knocked off.
+--]]
+
+starlight = starlight or {}
+starlight.mount = starlight.mount or {}
+local M = starlight.mount
+local function say(msg)
+  starlight.put("<white>[<tan>mount<white>]<reset> " .. msg)
+  if getCurrentLine() ~= "" then cecho("\n") end
+end
+
+M.file = getMudletHomeDir() .. "/starlight_mount.lua"
+if not M.S then
+  M.S = { auto = false }
+  if io.exists(M.file) then table.load(M.file, M.S) end
+end
+local S = M.S
+local function save() table.save(M.file, S) end
+
+function M.set(on, what)
+  M.on = on
+  if what then M.what = what end
+end
+
+-- Get back on, once you have balance and equilibrium
+function M.remount()
+  if not S.auto or M.on then return end
+  if not S.target then
+    say("Knocked off! Type <white>mount set WHAT<reset> once, so Starlight knows what to vault onto.")
+    return
+  end
+  M.waiting = true
+  local function go()
+    local H = starlight.hunt
+    if not M.waiting or M.on then return true end
+    if H and H.ready and not H.ready() then return false end
+    M.waiting = false
+    send("vault " .. S.target, false)
+    return true
+  end
+  if go() then return end
+  if M.ev then killAnonymousEventHandler(M.ev) end
+  M.ev = registerAnonymousEventHandler("starlight prompt", function()
+    if go() then killAnonymousEventHandler(M.ev); M.ev = nil end
+  end)
+end
+
+for _, id in ipairs(M.trigs or {}) do killTrigger(id) end
+for _, id in ipairs(M.aliases or {}) do killAlias(id) end
+if M.sendEv then killAnonymousEventHandler(M.sendEv) end
+M.trigs, M.aliases = {}, {}
+local function t(p, f) table.insert(M.trigs, tempRegexTrigger(p, f)) end
+local function a(p, f) table.insert(M.aliases, tempAlias(p, f)) end
+
+-- on
+t([[^You (?:vault|leap|swing|climb|hop|jump)\b.*?\b(?:onto|upon|astride) (?:the back of )?(.+?)\.$]], function()
+  M.set(true, matches[2]); M.waiting = false
+end)
+t([[^You must dismount before]], function() M.set(true) end)
+-- off, by your own choice: no remount
+t([[^You step down off of (.+)\.$]], function() M.set(false, matches[2]); M.waiting = false end)
+t([[^You (?:are not|aren't) (?:riding|mounted)]], function() M.set(false) end)
+t([[^You reach out through your bond with your beast and dismiss]], function() M.set(false); M.waiting = false end)
+-- off, not by choice: get back on if auto is on
+local function knocked()
+  if not M.on then return end
+  M.set(false)
+  M.remount()
+end
+t([[^You (?:are|get) (?:thrown|knocked|flung|bucked|tossed|dragged|pulled) (?:off|from)]], knocked)
+t([[^You (?:fall|tumble|slide|topple) (?:off|from)]], knocked)
+t([[ (?:throws|knocks|flings|bucks|tosses|drags|pulls|yanks|sweeps) you (?:off|from|out of)]], knocked)
+
+-- learn what you vault onto from your own commands
+M.sendEv = registerAnonymousEventHandler("sysDataSendRequest", function(_, cmd)
+  local what = cmd and cmd:lower():match("^%s*vault%s+(%S+)")
+  if what and what ~= S.target then S.target = what; save() end
+end)
+
+a([[^mount(?:\s+(\w+))?(?:\s+(.+))?$]], function()
+  local w, rest = matches[2] and matches[2]:lower(), matches[3]
+  if w == "auto" then
+    if rest then S.auto = (rest:lower() == "on") else S.auto = not S.auto end
+    save()
+    say("Getting back on by itself: " .. (S.auto and "<green>on" or "<red>off") .. "<reset>" ..
+        (S.auto and not S.target and "  <dim_grey>(also: mount set WHAT)<reset>" or ""))
+  elseif w == "set" and rest then
+    S.target = rest:lower(); save()
+    say("Vaulting onto: <white>" .. S.target)
+  elseif w then
+    send(matches[1])          -- MOUNT <something> is the game's own command
+  else
+    say((M.on and ("<green>Riding<reset>" .. (M.what and (" " .. M.what) or ""))
+                or "<dim_grey>Not riding<reset>") ..
+        ".  Auto: " .. (S.auto and "<green>on" or "<red>off") .. "<reset>" ..
+        ".  Vaults onto: " .. (S.target and ("<white>" .. S.target .. "<reset>") or "<dim_grey>not set<reset>"))
+  end
+end)

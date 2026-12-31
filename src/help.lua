@@ -514,6 +514,24 @@ SH.words["cards"] = "tarot"
 SH.words["fling"] = "tarot"
 SH.words["deck"] = "tarot"
 SH.words["decklist"] = "tarot"
+SH.topics["mount"] = { title = [==[Mount]==], text = [==[  Knows whether you're riding, shows a ♞ on your prompt while you are,
+  and (if you want) gets you back on when something knocks you off.
+
+    mount                 are you riding, what, and is auto on
+    mount auto on|off     get back on by itself after being knocked off
+                          (never after you DISMOUNT yourself, so you can
+                          step down to fly or whatever you like)
+    mount set <what>      what to VAULT onto, e.g. mount set bear
+                          (Starlight also learns it from your own VAULT)
+
+  Getting back on waits for balance and equilibrium on your prompt, like
+  everything else, and only tries once each time you're knocked off.]==] }
+table.insert(SH.order, "mount")
+SH.words["mount"] = "mount"
+SH.words["riding"] = "mount"
+SH.words["vault"] = "mount"
+SH.words["dismount"] = "mount"
+SH.words["remount"] = "mount"
 SH.topics["beast"] = { title = [==[Your beast]==], text = [==[  The left panel shows your beast: its name, level (out of 12), how it's
   doing, and whether it's ready to act. The details come from BEAST INFO,
   so type that now and then to refresh them.
@@ -711,7 +729,7 @@ table.insert(SH.cats, { key = "influencing", title = [==[Influencing]==], blurb 
 table.insert(SH.cats, { key = "people", title = [==[People]==], blurb = [==[name colours, clans and channels, chat]==], topics = { "people", "clans", "chat" } })
 table.insert(SH.cats, { key = "quests", title = [==[Quests]==], blurb = [==[Verasavir, the globe run, the telescope]==], topics = { "verasavir", "globe", "telescope" } })
 table.insert(SH.cats, { key = "classes", title = [==[Classes]==], blurb = [==[your class's shortcuts, tarot]==], topics = { "short", "tarot" } })
-table.insert(SH.cats, { key = "travel", title = [==[Travel]==], blurb = [==[planes, the dream circuit, transverse]==], topics = { "planes" } })
+table.insert(SH.cats, { key = "travel", title = [==[Travel]==], blurb = [==[planes, the dream circuit, transverse]==], topics = { "planes", "mount" } })
 table.insert(SH.cats, { key = "power", title = [==[Power]==], blurb = [==[pilgrims and scholars, pool links]==], topics = { "gather", "planes" } })
 table.insert(SH.cats, { key = "shopping", title = [==[Shopping & items]==], blurb = [==[buy from your pack, rings, songs]==], topics = { "shop", "rings", "songbook" } })
 table.insert(SH.cats, { key = "setup", title = [==[Setup]==], blurb = [==[panels, map, prompt, updates, reset]==], topics = { "gui", "chat", "update" } })

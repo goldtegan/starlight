@@ -19,6 +19,7 @@ TOPICS = [  # file, topic, other words that find it
   ("clans", "clans", ["clan", "channels", "tras", "cel", "coa"]),
   ("alerts", "alerts", ["portals", "portal", "shield"]),
   ("tarot", "tarot", ["cards", "fling", "deck", "decklist"]),
+  ("mount", "mount", ["riding", "vault", "dismount", "remount"]),
   ("beast", "beast", ["pet", "panther"]),
   ("shop", "shop", ["buy", "order", "gold", "wares", "menu"]),
   ("shortcuts", "short", ["shortcuts", "class", "celestine", "aliases"]),
