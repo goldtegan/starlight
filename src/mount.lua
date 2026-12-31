@@ -9,8 +9,9 @@
     mon / moff            get back on by itself after being knocked off
                           (never after you DISMOUNT yourself, so you can
                           step down to fly or whatever you like)
-    mount set <what>      what to VAULT onto, e.g. mount set bear
-                          (Starlight also learns it from your own VAULT)
+    mount set <what>      what to VAULT onto when no beast is out
+  Starlight vaults onto whichever beast you have out (the one you last
+  BEAST SUMMONed), so switching beasts needs nothing extra.
 
   If the mapper tries to gallop while you're on foot ("You need to be
   riding a proper mount to gallop"), Starlight vaults on and carries on
@@ -36,6 +37,13 @@ end
 local S = M.S
 local function save() table.save(M.file, S) end
 
+-- what to vault onto: the beast you have out (from your last BEAST SUMMON),
+-- or failing that the last thing you vaulted onto
+function M.target()
+  local B = starlight.beast and starlight.beast.S
+  return (B and B.out) or S.target
+end
+
 function M.set(on, what)
   M.on = on
   if what then M.what = what end
@@ -45,7 +53,7 @@ end
 -- Get back on, once you have balance and equilibrium
 function M.remount()
   if not S.auto or M.on then return end
-  if not S.target then
+  if not M.target() then
     say("Knocked off! Type <white>mount set WHAT<reset> once, so Starlight knows what to vault onto.")
     return
   end
@@ -55,7 +63,7 @@ function M.remount()
     if not M.waiting or M.on then return true end
     if H and H.ready and not H.ready() then return false end
     M.waiting = false
-    send("vault " .. S.target, false)
+    send("vault " .. M.target(), false)
     return true
   end
   if go() then return end
@@ -105,18 +113,19 @@ t([[ (?:throws|knocks|flings|bucks|tosses|drags|pulls|yanks|sweeps) you (?:off|f
 t([[^You need to be riding a proper mount to gallop\.$]], function()
   M.set(false)
   if M.galloping then return end            -- already getting on
-  if not S.target then
+  local what = M.target()
+  if not what then
     say("You're on foot. Type <white>vault WHAT<reset> once and Starlight will do it for you from then on.")
     return
   end
   M.galloping = true
-  say("On foot: vaulting onto your <white>" .. S.target .. "<reset>, then on we go.")
-  starlight.act("vault " .. S.target, true)
+  say("On foot: vaulting onto your <white>" .. what .. "<reset>, then on we go.")
+  starlight.act("vault " .. what, true)
 end)
 t([[^You do not see that beast here to vault\.$]], function()
   if M.galloping then
     M.galloping, M.lastGallop = false, nil
-    say("<red>Your beast isn't here.<reset> Summon her first (beast summon " .. (S.target or "WHAT") .. ").")
+    say("<red>Your beast isn't here.<reset> Summon her first (beast summon " .. (M.target() or "WHAT") .. ").")
   end
 end)
 
@@ -135,7 +144,7 @@ a([[^mount(?:\s+(\w+))?(?:\s+(.+))?$]], function()
     if rest then S.auto = (rest:lower() == "on") else S.auto = not S.auto end
     save()
     say("Getting back on by itself: " .. (S.auto and "<green>on" or "<red>off") .. "<reset>" ..
-        (S.auto and not S.target and "  <dim_grey>(also: mount set WHAT)<reset>" or ""))
+        (S.auto and not M.target() and "  <dim_grey>(also: mount set WHAT)<reset>" or ""))
   elseif w == "set" and rest then
     S.target = rest:lower(); save()
     say("Vaulting onto: <white>" .. S.target)
@@ -145,6 +154,6 @@ a([[^mount(?:\s+(\w+))?(?:\s+(.+))?$]], function()
     say((M.on and ("<green>Riding<reset>" .. (M.what and (" " .. M.what) or ""))
                 or "<dim_grey>Not riding<reset>") ..
         ".  Auto: " .. (S.auto and "<green>on" or "<red>off") .. "<reset>" ..
-        ".  Vaults onto: " .. (S.target and ("<white>" .. S.target .. "<reset>") or "<dim_grey>not set<reset>"))
+        ".  Vaults onto: " .. (M.target() and ("<white>" .. M.target() .. "<reset>") or "<dim_grey>not set<reset>"))
   end
 end)

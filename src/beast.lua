@@ -185,8 +185,15 @@ B.sumTrigs = {
   -- "You reach out through your bond with a gilded-winter she-bear and summon her from the stables."
   tempRegexTrigger([[^You reach out through your bond with (.+?) and summon \w+ from the stables]], function()
     if B.trySummon then
-      if S.beasts[B.trySummon] ~= matches[2] then S.beasts[B.trySummon] = matches[2]; changed() end
+      if S.beasts[B.trySummon] ~= matches[2] then S.beasts[B.trySummon] = matches[2] end
+      S.out = B.trySummon                -- the beast you have out now
+      changed()
       B.trySummon = nil
+    else
+      -- summoned some other way: work out which one from her description
+      for w, what in pairs(S.beasts) do
+        if what == matches[2] then S.out = w; changed() end
+      end
     end
   end),
 }

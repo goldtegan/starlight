@@ -522,8 +522,9 @@ SH.topics["mount"] = { title = [==[Mount]==], text = [==[  Knows whether you're 
     mon / moff            get back on by itself after being knocked off
                           (never after you DISMOUNT yourself, so you can
                           step down to fly or whatever you like)
-    mount set <what>      what to VAULT onto, e.g. mount set bear
-                          (Starlight also learns it from your own VAULT)
+    mount set <what>      what to VAULT onto when no beast is out
+  Starlight vaults onto whichever beast you have out (the one you last
+  BEAST SUMMONed), so switching beasts needs nothing extra.
 
   If the mapper tries to gallop while you're on foot ("You need to be
   riding a proper mount to gallop"), Starlight vaults on and carries on
