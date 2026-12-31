@@ -339,8 +339,8 @@ function U.draw()
       (i.status and font(C.dim, " · " .. esc(i.status)) or "") ..
       (i.bodyTrains and font(C.dim, " · body " .. i.bodyTrains) or "") .. "<br>" ..
       (hpTxt ~= "" and (hpTxt .. font(C.dim, " · ")) or "") .. ready ..
-      font(C.dim, " / ") .. ((starlight.mount and starlight.mount.on) and font("#ffd75f", "mounted")
-                                                                    or font("#f2eaff", "not mounted")) ..
+      font(C.dim, " / ") .. ((starlight.mount and starlight.mount.on) and font("#f2eaff", "mounted")
+                                                                    or font("#ffd75f", "not mounted")) ..
       "<br>" .. font(fcol, esc(ftxt)))
     U.beast:show()
   else
