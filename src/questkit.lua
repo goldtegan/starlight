@@ -129,6 +129,44 @@ function K.waitFor(event, timeout)
   return (yield()) == "event"
 end
 
+-- Wait until your prompt shows balance and equilibrium. If Starlight sent
+-- something since the last prompt, that prompt is out of date, so wait for
+-- the next one first.
+function K.ready(timeout)
+  local H = starlight.hunt
+  if not (H and H.ready) then return true end
+  if K.sentSeq and K.sentSeq == H.promptSeq then
+    K.waitFor("starlight prompt", 3)
+  end
+  local t0 = os.time()
+  while not H.ready() do
+    if not K.waitFor("starlight prompt", timeout or 15) then return false end
+    if os.time() - t0 > (timeout or 15) then return false end
+  end
+  return true
+end
+
+-- Do something that needs balance/equilibrium: wait for them, then send.
+-- If the game bounces it ("You must regain ... first") before the next
+-- prompt, it goes again the moment you're ready.
+function K.act(cmd)
+  K.ready()
+  local H = starlight.hunt
+  K.sentSeq = H and H.promptSeq
+  K.lastAct, K.lastActSeq = cmd, K.sentSeq
+  send(cmd)
+  return true
+end
+if K.bounceTrig then killTrigger(K.bounceTrig) end
+K.bounceTrig = tempRegexTrigger([[^You must regain (?:balance|equilibrium) first\.$]], function()
+  local H = starlight.hunt
+  if K.lastAct and H and H.promptSeq == K.lastActSeq and starlight.act then
+    local cmd = K.lastAct
+    K.lastAct = nil
+    starlight.act(cmd, true)
+  end
+end)
+
 -- Ask for your inventory and carry on the moment the list arrives
 function K.refreshInv()
   pcall(sendGMCP, "Char.Items.Inv")
@@ -160,7 +198,7 @@ end
 function K.give(text, to, notText)
   local id = K.find(text, notText)
   if not id then return false end
-  send("give " .. id .. " to " .. to)
+  K.act("give " .. id .. " to " .. to)
   return true
 end
 

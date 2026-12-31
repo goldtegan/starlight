@@ -485,6 +485,7 @@ function H.onPrompt(hp, mp, flags)
   H.qTry()
   -- balance and equilibrium are now known for this prompt: anything that
   -- waits for them (defences, tarot making) goes from here
+  H.promptSeq = (H.promptSeq or 0) + 1   -- lets scripts tell a fresh prompt from an old one
   raiseEvent("starlight prompt")
   local bits = {}
   if S.deltas and H.last.hp then

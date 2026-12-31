@@ -172,7 +172,7 @@ function B.offer()
   starlight.put("<white>[<gold>beast<white>]<reset> Summon a beast?")
   for _, w in ipairs(words) do
     echo("   ")
-    fg("gold"); echoLink(w, string.format("send(%q)", "beast summon " .. w), "BEAST SUMMON " .. w:upper(), true); resetFormat()
+    fg("gold"); echoLink(w, string.format("starlight.act(%q)", "beast summon " .. w), "BEAST SUMMON " .. w:upper(), true); resetFormat()
     cecho("  <dim_grey>" .. S.beasts[w] .. "<reset>\n")
   end
 end
@@ -180,7 +180,11 @@ end
 B.loginEv = registerAnonymousEventHandler("gmcp.Char.Name", function()
   if S.login == "off" then return end
   if S.login == "ask" or not S.login then B.offer()
-  else send("beast summon " .. S.login, false) end
+  else
+    -- waits for a prompt showing balance and equilibrium (logging in, other
+    -- things like Bloom's buff check may have just used them)
+    starlight.act("beast summon " .. S.login, true)
+  end
 end)
 
 if B.alias then killAlias(B.alias) end

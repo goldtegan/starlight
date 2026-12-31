@@ -103,7 +103,7 @@ end
 function step.rynak()
   if bl and bl.active then expandAlias("bloom off") end
   if not K.go(V.ROOM.rynak) then return false end
-  send("greet rynak")
+  K.act("greet rynak")
   if K.wait({ [[^\s*\[1\] \(say\) Yes, I will help you with the ghost wolves\.]] }, 6) then
     send("1")
     K.wait({ [[^You have received a quest!]] }, 6)
@@ -112,7 +112,7 @@ function step.rynak()
   -- black fiend wolves; those are ignored.
   local refused = 0
   for _ = 1, 60 do
-    send("give wolf to rynak")
+    K.act("give wolf to rynak")
     local r, m = K.wait({ [[That is twenty]], [[That's (\d+) so far]], [[No, I don't want that]],
       [[^You hold no ]], [[^You detect nothing here]] }, 6)
     if r == 1 then
@@ -158,7 +158,7 @@ function step.crystal()
   if not K.go(V.ROOM.rynak) then return false end
   local id = redCrystal()
   if not id then K.say("<red>No red crystal - kill the guardian first.") return false end
-  send("give " .. id .. " to rynak")
+  K.act("give " .. id .. " to rynak")
   local r = K.wait({ [[Do you wish to help us further\?]], [[No, I don't want that]], [[^You hold no ]] }, 12)
   if r == 2 then
     K.wait({ [[back to you\.]] }, 3)
@@ -240,8 +240,8 @@ function step.finish()
   if K.wait({ [[Are you willing to finish the ritual\?]] }, 12) then send("say yes") end
   K.wait({ [[gives you the leather bag]] }, 20)
   if not K.go(V.ROOM.hole) then return false end
-  send("push tree")
-  send("put package in hole")
+  K.act("push tree")
+  K.act("put package in hole")
   if K.wait({ [[You have completed the Vanquish the Verasavir Ghosts quest]] }, 20) then
     K.say("<green>Quest complete!")
   end

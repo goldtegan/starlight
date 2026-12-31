@@ -372,6 +372,20 @@ local function sendAll(list, after)
 end
 -- other parts of Starlight use this too (tarot making...)
 D.sendAll = sendAll
+
+-- starlight.act: do something that needs balance and equilibrium. It goes
+-- when your prompt shows both ("ex"), and again if the game bounces it
+-- ("You must regain ... first"). nextPrompt = wait for a fresh prompt
+-- first (at login, or right after something else used your balance).
+function starlight.act(cmds, nextPrompt, after)
+  if type(cmds) == "string" then cmds = { cmds } end
+  if not nextPrompt then return sendAll(cmds, after) end
+  local ev
+  ev = registerAnonymousEventHandler("starlight prompt", function()
+    killAnonymousEventHandler(ev)
+    sendAll(cmds, after)
+  end)
+end
 -- every prompt: the last command has been answered, go on
 if D.pumpHandler then killAnonymousEventHandler(D.pumpHandler) end
 -- The prompt line (not GMCP, which comes just before it) says whether
