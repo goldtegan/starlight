@@ -487,7 +487,6 @@ function H.onPrompt(hp, mp, flags)
   -- waits for them (defences, tarot making) goes from here
   raiseEvent("starlight prompt")
   local bits = {}
-  if starlight.mount and starlight.mount.on then table.insert(bits, "<tan>♞") end
   if S.deltas and H.last.hp then
     local dh, dm = hp - H.last.hp, mp - H.last.mp
     if dh ~= 0 then table.insert(bits, (dh > 0 and "<green>+" or "<red>") .. short(dh) .. "h") end

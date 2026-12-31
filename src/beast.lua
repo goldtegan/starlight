@@ -13,6 +13,12 @@
     beast warn <percent>  after a BEAST INFO, warn if her health is under
                           this (default 40)
 
+  Summoning on login (you can have a beast for each job):
+    beast login ask       when you log in, offer each beast to summon (default)
+    beast login <word>    summon that one every time (BEAST SUMMON <word>)
+    beast login off       don't offer anything
+  Starlight learns your beasts from your own BEAST SUMMON commands.
+
   Fighting (once it's trained for BATTLE: BEAST TRAIN BATTLE, 20 trains):
     beast attack on|off   while Bloom is hunting, send it at your target
                           each time it's ready (BEAST ORDER ATTACK)
@@ -89,8 +95,55 @@ B.qqAlias = tempAlias([[^(?i)qq$]], function()
   send("qq", false)
 end)
 
+----------------------------------------------------------------------
+-- Summoning: learn your beasts, offer them when you log in
+S.beasts = S.beasts or {}         -- word you summon with -> what it is
+S.login = S.login or "ask"
+for _, id in ipairs(B.sumTrigs or {}) do killTrigger(id) end
+if B.sumSend then killAnonymousEventHandler(B.sumSend) end
+if B.loginEv then killAnonymousEventHandler(B.loginEv) end
+B.sumSend = registerAnonymousEventHandler("sysDataSendRequest", function(_, cmd)
+  local w = cmd and cmd:lower():match("^%s*beast%s+summon%s+(%S+)")
+  if w then B.trySummon = w end
+end)
+B.sumTrigs = {
+  -- "You reach out through your bond with a gilded-winter she-bear and summon her from the stables."
+  tempRegexTrigger([[^You reach out through your bond with (.+?) and summon \w+ from the stables]], function()
+    if B.trySummon then
+      if S.beasts[B.trySummon] ~= matches[2] then S.beasts[B.trySummon] = matches[2]; changed() end
+      B.trySummon = nil
+    end
+  end),
+}
+function B.offer()
+  local words = {}
+  for w in pairs(S.beasts) do table.insert(words, w) end
+  table.sort(words)
+  if #words == 0 then return end
+  starlight.put("<white>[<gold>beast<white>]<reset> Summon a beast?")
+  for _, w in ipairs(words) do
+    echo("   ")
+    fg("gold"); echoLink(w, string.format("send(%q)", "beast summon " .. w), "BEAST SUMMON " .. w:upper(), true); resetFormat()
+    cecho("  <dim_grey>" .. S.beasts[w] .. "<reset>\n")
+  end
+end
+-- log in: GMCP sends your name once, as you arrive
+B.loginEv = registerAnonymousEventHandler("gmcp.Char.Name", function()
+  if S.login == "off" then return end
+  if S.login == "ask" or not S.login then B.offer()
+  else send("beast summon " .. S.login, false) end
+end)
+
 if B.alias then killAlias(B.alias) end
-B.alias = tempAlias([[^beast (name|panel|attack|breathe|warn) (.+)$]], function()
+B.alias = tempAlias([[^beast (name|panel|attack|breathe|warn|login) (.+)$]], function()
+  if matches[2] == "login" then
+    local w = matches[3]:lower()
+    S.login = w; changed()
+    if w == "ask" then say("When you log in, Starlight offers your beasts to summon.")
+    elseif w == "off" then say("Nothing is summoned or offered when you log in.")
+    else say("When you log in, Starlight summons <gold>" .. w .. "<reset> (BEAST SUMMON " .. w:upper() .. ").") end
+    return
+  end
   if matches[2] == "warn" then
     S.warnAt = tonumber(matches[3]) or S.warnAt; changed()
     say("Warning when her health is under " .. S.warnAt .. "%.")

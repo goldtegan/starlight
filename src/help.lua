@@ -514,11 +514,12 @@ SH.words["cards"] = "tarot"
 SH.words["fling"] = "tarot"
 SH.words["deck"] = "tarot"
 SH.words["decklist"] = "tarot"
-SH.topics["mount"] = { title = [==[Mount]==], text = [==[  Knows whether you're riding, shows a ♞ on your prompt while you are,
-  and (if you want) gets you back on when something knocks you off.
+SH.topics["mount"] = { title = [==[Mount]==], text = [==[  Knows whether you're riding (shown on the left panel by your beast:
+  "ready / mounted"), and (if you want) gets you back on when something
+  knocks you off.
 
     mount                 are you riding, what, and is auto on
-    mount auto on|off     get back on by itself after being knocked off
+    mon / moff            get back on by itself after being knocked off
                           (never after you DISMOUNT yourself, so you can
                           step down to fly or whatever you like)
     mount set <what>      what to VAULT onto, e.g. mount set bear
@@ -543,6 +544,12 @@ SH.topics["beast"] = { title = [==[Your beast]==], text = [==[  The left panel s
                           in the stable, then QQ
     beast warn <percent>  after a BEAST INFO, warn if her health is under
                           this (default 40)
+
+  Summoning on login (you can have a beast for each job):
+    beast login ask       when you log in, offer each beast to summon (default)
+    beast login <word>    summon that one every time (BEAST SUMMON <word>)
+    beast login off       don't offer anything
+  Starlight learns your beasts from your own BEAST SUMMON commands.
 
   Fighting (once it's trained for BATTLE: BEAST TRAIN BATTLE, 20 trains):
     beast attack on|off   while Bloom is hunting, send it at your target
@@ -607,7 +614,8 @@ SH.topics["gui"] = { title = [==[GUI (left panel)]==], text = [==[    YOU      a
              next target after it
     PLAYERS  who else is in the room, in their org's colour
              (a gold star = your huntgroup)
-    BEAST    your beast: name, level out of 12, health, ready or busy
+    BEAST    your beast: name, level out of 12, health, ready or busy,
+             mounted or not mounted
              (type BEAST INFO to refresh; beast name <name> to name it)
     DENIZENS the creatures in the room (your Bloom targets in rose)
     ITEMS    what's lying in the room

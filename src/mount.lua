@@ -1,11 +1,12 @@
 --[[
   Starlight - Mount
   ----------------------------------------------------------------------
-  Knows whether you're riding, shows a ♞ on your prompt while you are,
-  and (if you want) gets you back on when something knocks you off.
+  Knows whether you're riding (shown on the left panel by your beast:
+  "ready / mounted"), and (if you want) gets you back on when something
+  knocks you off.
 
     mount                 are you riding, what, and is auto on
-    mount auto on|off     get back on by itself after being knocked off
+    mon / moff            get back on by itself after being knocked off
                           (never after you DISMOUNT yourself, so you can
                           step down to fly or whatever you like)
     mount set <what>      what to VAULT onto, e.g. mount set bear
@@ -34,6 +35,7 @@ local function save() table.save(M.file, S) end
 function M.set(on, what)
   M.on = on
   if what then M.what = what end
+  if starlight.gui and starlight.gui.draw then pcall(starlight.gui.draw) end
 end
 
 -- Get back on, once you have balance and equilibrium
@@ -67,8 +69,11 @@ local function t(p, f) table.insert(M.trigs, tempRegexTrigger(p, f)) end
 local function a(p, f) table.insert(M.aliases, tempAlias(p, f)) end
 
 -- on
-t([[^You (?:vault|leap|swing|climb|hop|jump)\b.*?\b(?:onto|upon|astride) (?:the back of )?(.+?)\.$]], function()
+-- "You easily vault onto the back of a gilded-winter she-bear."
+t([[^You (?:\w+ )?(?:vault|leap|swing|climb|hop|jump)\b.*?\b(?:onto|upon|astride) (?:the back of )?(.+?)\.$]], function()
   M.set(true, matches[2]); M.waiting = false
+  -- the VAULT that worked is the one to use again
+  if M.tried and M.tried ~= S.target then S.target = M.tried; save() end
 end)
 t([[^You must dismount before]], function() M.set(true) end)
 -- off, by your own choice: no remount
@@ -88,9 +93,11 @@ t([[ (?:throws|knocks|flings|bucks|tosses|drags|pulls|yanks|sweeps) you (?:off|f
 -- learn what you vault onto from your own commands
 M.sendEv = registerAnonymousEventHandler("sysDataSendRequest", function(_, cmd)
   local what = cmd and cmd:lower():match("^%s*vault%s+(%S+)")
-  if what and what ~= S.target then S.target = what; save() end
+  if what then M.tried = what end          -- kept only if the vault works
 end)
 
+a([[^(?i)mon$]], function() expandAlias("mount auto on") end)
+a([[^(?i)moff$]], function() expandAlias("mount auto off") end)
 a([[^mount(?:\s+(\w+))?(?:\s+(.+))?$]], function()
   local w, rest = matches[2] and matches[2]:lower(), matches[3]
   if w == "auto" then
