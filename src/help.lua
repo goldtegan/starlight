@@ -318,7 +318,8 @@ SH.topics["verasavir"] = { title = [==[Vanquish the Verasavir Ghosts]==], text =
                say yes to helping further, take the jar
   5. jar       fox-hunter: jar, grey wolf, then fox -> jar of blood
   6. bag       leather-worker at the firepit: cow; then southwest into his
-               hut with the python -> leather bag (picks up where it left
+               hut, wait until the bag is ready ("I await a python as
+               payment"), and only then the python -> leather bag (picks up where it left
                off if the cow's already handed over)
   7. finish    Rynak: jar and bag, finish the ritual, then push the tree
                and put the package in the hole
