@@ -66,9 +66,22 @@ local function trig(p, fn) table.insert(B.trigs, tempRegexTrigger(p, fn)) end
 trig([[^(?:Her|His|Its) feedbag is (.+?) and (?:she|he|it) is (?:looking |feeling )?(.+?)\.$]], function()
   S.feed = { bag = matches[2], state = matches[3], at = os.time() }; changed()
 end)
--- filling the feedbag
-trig([[^You (?:fill|stuff|top up|pour) .*feedbag]], function()
-  S.feed = { bag = "freshly filled", state = (S.feed and S.feed.state) or "fed", at = os.time() }; changed()
+-- filling the feedbag (BEAST FILL FEEDBAG WITH FEED): either it goes in,
+-- or "The feedbag is already completely full. No more may be added."
+local function bagNow(bag)
+  S.feed = { bag = bag, state = (S.feed and S.feed.state) or "fed", at = os.time() }; changed()
+end
+trig([[^The feedbag is already completely full]], function() bagNow("completely full") end)
+if B.fillEv then killAnonymousEventHandler(B.fillEv) end
+B.fillEv = registerAnonymousEventHandler("sysDataSendRequest", function(_, cmd)
+  if cmd and cmd:lower():match("^%s*beast%s+fill%s+feedbag") then B.fillAt = os.time() end
+end)
+trig([[feedbag]], function()
+  -- the game's answer to your fill (anything but "already full") = topped up
+  if B.fillAt and os.time() - B.fillAt <= 3 and not getCurrentLine():find("already") then
+    B.fillAt = nil
+    bagNow("topped up")
+  end
 end)
 
 -- for the panel: the feedbag, how she is, how long ago you looked; and a
