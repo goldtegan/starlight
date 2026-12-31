@@ -75,7 +75,9 @@ t([[^You (?:\w+ )?(?:vault|leap|swing|climb|hop|jump)\b.*?\b(?:onto|upon|astride
   -- the VAULT that worked is the one to use again
   if M.tried and M.tried ~= S.target then S.target = M.tried; save() end
 end)
-t([[^You must dismount before]], function() M.set(true) end)
+-- "You must dismount before you dismiss your beast!" /
+-- "You must dismount from what you are currently riding before ..."
+t([[^You must dismount\b]], function() M.set(true) end)
 -- off, by your own choice: no remount
 t([[^You step down off of (.+)\.$]], function() M.set(false, matches[2]); M.waiting = false end)
 t([[^You (?:are not|aren't) (?:riding|mounted)]], function() M.set(false) end)

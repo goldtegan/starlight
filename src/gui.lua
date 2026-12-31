@@ -8,8 +8,8 @@
              next target after it
     PLAYERS  who else is in the room, in their org's colour
              (a gold star = your huntgroup)
-    BEAST    your beast: name, level out of 12, health, ready or busy,
-             mounted or not mounted
+    BEAST    your beast: name, level out of 12, health, when she last
+             ate (or is due), mounted or not mounted
              (type BEAST INFO to refresh; beast name <name> to name it)
     DENIZENS the creatures in the room (your Bloom targets in rose)
     ITEMS    what's lying in the room
@@ -330,7 +330,9 @@ function U.draw()
       local col = p >= 75 and "#7fd68a" or (p >= 40 and "#e8c766" or "#e0607a")
       hpTxt = font(col, p .. "%") .. font(C.dim, " health")
     end
-    local ready = starlight.beast.ready() and font("#ece6f5", "ready") or font(C.dim, "busy")
+    -- feeding: "fed 12m ago" / "feed in ~20m", red when she needs it
+    local ftxt, due = starlight.beast.feedText()
+    local ready = font(due and "#ff6b6b" or "#ece6f5", ftxt)
     U.beast:echo(font(C.head, "✦ " .. esc(name):upper()) .. "&nbsp;" .. font(C.dim, esc((i.species or ""):lower())) .. "<br>" ..
       font(C.pearl, "Lvl " .. (i.level or "?") .. "/" .. starlight.beast.MAXLEVEL) ..
       ((i.level and i.level >= starlight.beast.MAXLEVEL) and font(C.dim, " max")

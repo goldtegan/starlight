@@ -13,6 +13,10 @@
     beast warn <percent>  after a BEAST INFO, warn if her health is under
                           this (default 40)
 
+  The panel shows when she last ate ("fed 12m ago"), and once Starlight
+  has seen how long a meal lasts her, when the next one is due ("feed in
+  ~20m", then "feed now"). It turns red if she says she's hungry.
+
   Summoning on login (you can have a beast for each job):
     beast login ask       when you log in, offer each beast to summon (default)
     beast login <word>    summon that one every time (BEAST SUMMON <word>)
@@ -52,6 +56,47 @@ end
 for _, id in ipairs(B.trigs or {}) do killTrigger(id) end
 B.trigs = {}
 local function trig(p, fn) table.insert(B.trigs, tempRegexTrigger(p, fn)) end
+
+-- Feeding: when she last ate, and whether she's said she's hungry. Once
+-- Starlight has seen how long she goes between a meal and getting hungry,
+-- it says when the next feed is due.
+local function fed()
+  S.fedAt, S.hungry = os.time(), false; changed()
+end
+trig([[^You have ordered your beast to feed]], fed)
+trig([[ (?:eats|feeds|munches|chews) (?:hungrily |happily |contentedly )?(?:from|out of) (?:her|his|its) feedbag]], fed)
+trig([[^(?:You feed|You give) .+ (?:to your beast|feed to)]], fed)
+local function mine(text)
+  text = (text or ""):lower()
+  if text:find("your beast", 1, true) or text:find("your mount", 1, true) then return true end
+  for _, what in pairs(S.beasts or {}) do
+    if text:find(what:lower(), 1, true) then return true end
+  end
+  local sp = S.info and S.info.species
+  return sp and text:find(sp:lower(), 1, true) ~= nil
+end
+local function hungry()
+  if not mine(matches[1] and getCurrentLine()) then return end   -- someone else's animal
+  if not S.hungry and S.fedAt then
+    S.hungerAfter = os.time() - S.fedAt      -- learn how long a meal lasts
+  end
+  S.hungry = true; changed()
+end
+trig([[(?:is|looks|seems|grows|feels) (?:very |rather |a little )?(?:hungry|famished|starving|ravenous)]], hungry)
+trig([[stomach (?:growls|rumbles)]], hungry)
+
+-- for the panel: "fed 12m ago", "feed in ~20m", or HUNGRY
+function B.feedText()
+  if S.hungry then return "hungry", true end
+  if not S.fedAt then return "fed ?", false end
+  local ago = math.floor((os.time() - S.fedAt) / 60)
+  if S.hungerAfter then
+    local left = math.floor((S.hungerAfter - (os.time() - S.fedAt)) / 60)
+    if left <= 0 then return "feed now", true end
+    return "feed in ~" .. left .. "m", false
+  end
+  return "fed " .. ago .. "m ago", false
+end
 -- BEAST INFO lines
 trig([[^\| (.+?) -{3,} #(\d+)\|$]], function()
   S.info.species, S.info.id = matches[2], matches[3]; changed()
