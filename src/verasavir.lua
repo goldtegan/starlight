@@ -17,8 +17,8 @@
   4. crystal   give Rynak the RED crystal (never your heating crystal),
                say yes to helping further, take the jar
   5. jar       fox-hunter: jar, grey wolf, then fox -> jar of blood
-  6. bag       leather-worker at the firepit: cow; then southwest into his
-               hut, wait until the bag is ready ("I await a python as
+  6. bag       leather-worker at the firepit: cow; then find him (firepit
+               or his hut), wait until the bag is ready ("I await a python as
                payment"), and only then the python -> leather bag (picks up where it left
                off if the cow's already handed over)
   7. finish    Rynak: jar and bag, finish the ritual, then push the tree
@@ -197,6 +197,24 @@ local function giveWorker(text)
   return false
 end
 
+-- is the leather-worker in this room? (glance and watch for him)
+local function workerHere()
+  local seen = false
+  local id = tempRegexTrigger([[taurian leather-worker]], function() seen = true end)
+  send("glance", false)
+  K.waitFor("starlight prompt", 3)
+  killTrigger(id)
+  return seen
+end
+
+-- go to wherever he is: the firepit first, then his hut
+local function findWorker()
+  for _, room in ipairs({ V.ROOM.firepit, V.ROOM.workshop }) do
+    if K.go(room) and workerHere() then return room end
+  end
+  return nil
+end
+
 function step.bag()
   if K.find("leather bag") then K.say("Already have the bag.") return true end
   if K.count(COW) >= 1 then
@@ -210,18 +228,21 @@ function step.bag()
     K.say("No cow left - assuming you've already handed it over.")
   end
   if K.count(PYTHON) < 1 then K.say("<red>No python corpse.") return false end
-  -- he works in the hut southwest of the firepit. The python only goes
-  -- over once the bag is ready ("I await a python as payment for this
+  -- he goes back and forth between the firepit and his hut to the southwest,
+  -- so look for him in both and talk to him wherever he is. The python only
+  -- goes over once the bag is ready ("I await a python as payment for this
   -- bag"): given any earlier, he just pays you gold for it and keeps it.
-  if not K.go(V.ROOM.workshop) then return false end
   K.say("Waiting for the leather-worker to finish the bag...")
   local ready = false
   for _ = 1, 8 do
-    send("say bag")
-    local r = K.wait({ [[I await a python as payment for this bag]],
-                       [[make quite a bag from the hide of a cow]] }, 5)
-    if r == 1 then ready = true break end
-    if r == 2 then K.say("<red>He hasn't had the cow yet.") return false end
+    local where = findWorker()
+    if where then
+      send("say bag")
+      local r = K.wait({ [[I await a python as payment for this bag]],
+                         [[make quite a bag from the hide of a cow]] }, 5)
+      if r == 1 then ready = true break end
+      if r == 2 then K.say("<red>He hasn't had the cow yet.") return false end
+    end
     -- not ready: wait until he's cut up the cow (or a little while), then ask again
     K.wait({ [[he has diced the cow apart]], [[the skin hanging from the ceiling]] }, 20)
   end
