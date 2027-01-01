@@ -115,6 +115,11 @@ function G.onItemsList()
       G.following[id] = true
     end
   end
+  -- we now know who's in this room: look them over and move on
+  if G.waitItems and G.itemsRoom == G.waitItems then
+    G.waitItems = nil
+    G.check()
+  end
 end
 function G.onItemsAdd()
   local d = gmcp.Char.Items.Add
@@ -216,7 +221,9 @@ end
 function G.onRoom()
   if not G.active then return end
   if G.state == "walking" then
-    later(0.6, G.check)              -- let the room's people arrive first
+    -- move on as soon as the game tells us who's in the room (no fixed pause);
+    -- if that list never comes, the next prompt does it instead
+    G.waitItems = W.here()
   elseif G.state == "delivering" then
     G.deliverArrived()
   end
@@ -338,6 +345,19 @@ end)
 trig([[^The (?:group|troupe) of (\d+) (\w+) gathers]], function() G.onDelivered(matches[2], matches[3]) end)
 
 on("gmcp.Room.Info", G.onRoom)
+on("starlight prompt", function()
+  if G.waitItems and G.active and G.state == "walking" then
+    local room = G.waitItems
+    -- give the room list one more prompt to turn up, then go anyway
+    G.waitPrompts = (G.waitPrompts or 0) + 1
+    if G.waitPrompts >= 2 or G.itemsRoom == room then
+      G.waitItems, G.waitPrompts = nil, 0
+      G.check()
+    end
+  else
+    G.waitPrompts = 0
+  end
+end)
 on("gmcp.Char.Items.List", G.onItemsList)
 on("gmcp.Char.Items.Add", G.onItemsAdd)
 on("gmcp.Char.Items.Remove", G.onItemsRemove)
