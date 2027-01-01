@@ -16,6 +16,7 @@
   Someone teleporting to you (INCOMING, then who ARRIVED), your teleport
   being stopped, timeslip going off (ATTACKED), and someone looking
   upon you from afar (WATCHED, name in their city colour) get warnings too.
+  Your divine spark flaring back lights up, with a big CAN NOW PHOENIX.
   Your own teleport and ascending messages fade gold -> white -> purple.
 
   Your own teleport ("You tug upon the aether strands...") fades through
@@ -227,6 +228,20 @@ trig([[^You sense the sweeping gaze of (\w+) looking upon you\.$]], function()
   local col = (P and P.colorFor and P.colorFor(matches[2])) or "white"
   AL.later(string.format("\n<white:dark_violet> 👁  WATCHED  👁 <reset> <%s>%s<reset> <violet>is looking upon you from afar<reset>\n",
     col, matches[2]))
+end)
+
+-- Your divine spark is back: phoenix is ready again
+local function phoenixLine()
+  selectCurrentLine(); setFgColor(255, 170, 50); setBold(true); deselect(); resetFormat()
+end
+trig([[^You feel your barely-glowing divine spark suddenly flare back to full strength]], function()
+  phoenixLine()
+  -- the message wraps onto a second line: light that up too
+  if not getCurrentLine():match("phoenix%.%s*$") then tempLineTrigger(1, 1, phoenixLine) end
+  local bar = "<black:orange_red>" .. string.rep(" ", 41) .. "<reset>"
+  AL.later("\n" .. bar ..
+    "\n<black:orange_red>   ✦  C A N   N O W   P H O E N I X  ✦   <reset>" ..
+    "\n" .. bar .. "\n")
 end)
 
 -- Your own teleport was stopped

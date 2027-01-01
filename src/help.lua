@@ -448,6 +448,7 @@ SH.topics["alerts"] = { title = [==[Portal alerts and teleport colours]==], text
   Someone teleporting to you (INCOMING, then who ARRIVED), your teleport
   being stopped, timeslip going off (ATTACKED), and someone looking
   upon you from afar (WATCHED, name in their city colour) get warnings too.
+  Your divine spark flaring back lights up, with a big CAN NOW PHOENIX.
   Your own teleport and ascending messages fade gold -> white -> purple.
 
   Your own teleport ("You tug upon the aether strands...") fades through
