@@ -595,6 +595,22 @@ SH.words["order"] = "shop"
 SH.words["gold"] = "shop"
 SH.words["wares"] = "shop"
 SH.words["menu"] = "shop"
+SH.topics["loop"] = { title = [==[Loop (do something over and over)]==], text = [==[    loop <command> <times>    do it that many times, each time the
+                              moment your prompt shows balance and
+                              equilibrium ("ex"), like qin
+                              e.g. loop cook oatfeed 200
+                              several commands each time: use ;;
+                              e.g. loop outr feed;;beast fill feedbag with feed 5
+    sloop                     stop looping
+    loop                      how far along it is
+
+  If the game says "You must regain balance/equilibrium first", that go
+  is done again and isn't counted.]==] }
+table.insert(SH.order, "loop")
+SH.words["loop"] = "loop"
+SH.words["sloop"] = "loop"
+SH.words["repeat"] = "loop"
+SH.words["loops"] = "loop"
 SH.topics["short"] = { title = [==[Shortcuts (and class sets)]==], text = [==[  Short words for long commands. Anything you type after a shortcut is
   added on the end (or put where %s is).
 

@@ -22,6 +22,7 @@ TOPICS = [  # file, topic, other words that find it
   ("mount", "mount", ["riding", "vault", "dismount", "remount"]),
   ("beast", "beast", ["pet", "panther"]),
   ("shop", "shop", ["buy", "order", "gold", "wares", "menu"]),
+  ("loop", "loop", ["sloop", "repeat", "loops"]),
   ("shortcuts", "short", ["shortcuts", "class", "celestine", "aliases"]),
   ("gui", "gui", ["panel", "left", "stars"]),
   ("update", "update", ["updates", "version", "github"]),
