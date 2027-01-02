@@ -4,7 +4,7 @@ import html, os, sys, zipfile, datetime, subprocess
 subprocess.run([sys.executable, "helpgen.py"], check=True)
 NAME = "Starlight"
 # On GitHub the version comes from the release tag (v0.71 -> 0.71)
-VERSION = os.environ.get("STARLIGHT_VERSION", "1.74").lstrip("v")
+VERSION = os.environ.get("STARLIGHT_VERSION", "1.75").lstrip("v")
 SCREEN = os.environ.get("STARLIGHT_SCREEN", "")   # laptop: a build for a 13" screen
 OUT = NAME + ("-MacBook" if SCREEN == "laptop" else "")
 REPO = os.environ.get("GITHUB_REPOSITORY", os.environ.get("STARLIGHT_REPO", "goldtegan/starlight"))

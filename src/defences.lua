@@ -362,7 +362,7 @@ function D.pump()
   if #D.batch == 0 then return D.pump() end
   if not ready() then return end
   D.lastCmd = table.remove(D.batch, 1)
-  D.inFlight = true
+  D.inFlight, D.sentAt = true, getEpoch()
   send(D.lastCmd, false)
 end
 local function sendAll(list, after)
@@ -396,7 +396,13 @@ D.pumpHandler = registerAnonymousEventHandler("starlight prompt", function()
 end)
 if D.bounceTrig then killTrigger(D.bounceTrig) end
 D.bounceTrig = tempRegexTrigger([[^You must regain (?:balance|equilibrium) first\.$]], function()
-  if D.inFlight and D.lastCmd then table.insert(D.batch, 1, D.lastCmd) end
+  -- the bounce can come after the next prompt (other scripts, like Bloom's
+  -- login buff check, may have used your balance on the same prompt), so
+  -- go by how recently it was sent, not by whether it's still "in flight"
+  if D.lastCmd and D.sentAt and getEpoch() - D.sentAt < 3 then
+    table.insert(D.batch, 1, D.lastCmd)
+    D.sentAt = nil                 -- once per send
+  end
 end)
 
 function D.setup()
