@@ -125,7 +125,7 @@ trig([[^(.+) desperately needs food!$]], function()
   if B.autoFedAt and os.time() - B.autoFedAt < 60 then return end
   B.autoFedAt = os.time()
   S.feed = { step = 5, state = "emaciated", at = os.time() }; changed()
-  say("She's starving: feeding her from your rift.")
+  say("Mount needs food!")
   starlight.act({ "outr feed", "beast fill feedbag with feed", "inr feed" })
 end)
 
