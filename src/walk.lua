@@ -115,17 +115,27 @@ W.roomEvent = registerAnonymousEventHandler("gmcp.Room.Info", function()
     if W.watchTimer then killTimer(W.watchTimer); W.watchTimer = nil end
   end
 end)
--- lines that mean the step didn't happen
+-- lines that mean the step didn't happen. The step goes again on the next
+-- prompt that shows balance and equilibrium: never straight away, because
+-- the prompt before this line may still say "ex" when you've just lost
+-- balance (bumping into a sheep costs balance too)
 W.trigs = {}
+local function bounced(counts)
+  local p = W.pending
+  if not p or getEpoch() - (W.at or 0) >= 3 then return end
+  if counts then
+    p.tries = p.tries + 1
+    if p.tries > 20 then W.pending = nil return end
+  end
+  p.waiting = true
+  W.watch()
+end
+table.insert(W.trigs, tempRegexTrigger([[^You must regain (?:balance|equilibrium) first\.$]], function() bounced(false) end))
 for _, pat in ipairs({
-  [[^You must regain (?:balance|equilibrium) first\.$]],
   [[^You bump into .+\.$]],
   [[^You are too (?:busy|tired) to move]],
 }) do
-  table.insert(W.trigs, tempRegexTrigger(pat, function()
-    -- bounced: try again the moment balance and equilibrium are back
-    if W.pending and getEpoch() - (W.at or 0) < 3 then W.retry(0) end
-  end))
+  table.insert(W.trigs, tempRegexTrigger(pat, function() bounced(true) end))
 end
 
 if W.hastyTrig then killTrigger(W.hastyTrig) end
