@@ -235,7 +235,7 @@ function part.sand()
             waitBalance(); waited = true           -- taking needs balance too
             send("take sand")
             local tev, ti = waitFor({ TOOK, [[^I see no "sand"]], [[^You must regain balance first\.$]] }, 4)
-            if tev == "line" and ti == 1 then G.c.sand = G.c.sand + 1; break end
+            if tev == "line" and ti == 1 then break end   -- counted by the TOOK counter below
             if tev == "line" and ti == 3 then waitBalance(); waited = true
             else break end                          -- gone, or no answer
           end
@@ -578,8 +578,12 @@ local function on(e, fn) table.insert(G.handlers, registerAnonymousEventHandler(
 
 -- Counters (only while running)
 local function c(key, n) if G.co then G.c[key] = (G.c[key] or 0) + n end end
-count([[^You pick up a handful of golden sand\.$]],                       function() c("sand", 1) end)
-count([[^You suddenly scoop up a handful of golden sand\.$]],             function() c("sand", 1) end)
+-- picking sand up (on foot "pick up", mounted "scoop up", grab "suddenly"):
+-- counted here only, once per handful
+count(TOOK, function()
+  local n = tonumber(getCurrentLine():match("up (%d+) handfuls")) or 1
+  c("sand", n)
+end)
 count([[^You give a handful of golden sand to Jethri]],                   function() c("sand", -1) end)
 count([[^Jethri, the Glassblower passes a handful of golden sand back]],  function() c("sand", 1) end)
 count([[^Jethri, the Glassblower hands you a glass globe\.$]],            function() c("globes", 1) end)
