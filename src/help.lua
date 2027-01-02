@@ -623,6 +623,8 @@ SH.topics["short"] = { title = [==[Shortcuts (and class sets)]==], text = [==[  
                                   quests, classes, travel, power, shopping,
                                   setup, mine)
     short remove <word>
+  Several commands in one: join them with ;; as usual, e.g.
+    short add bfg outr feed;;beast fill feedbag with feed;;inr feed
 
   Your shortcuts show up in the help menu (sthelp) under the category
   that fits: Starlight guesses from the command (starchant -> classes,

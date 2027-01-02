@@ -13,6 +13,8 @@
                                   quests, classes, travel, power, shopping,
                                   setup, mine)
     short remove <word>
+  Several commands in one: join them with ;; as usual, e.g.
+    short add bfg outr feed;;beast fill feedbag with feed;;inr feed
 
   Your shortcuts show up in the help menu (sthelp) under the category
   that fits: Starlight guesses from the command (starchant -> classes,
@@ -150,7 +152,12 @@ function SH.run(cmd)
     cecho("\n<dim_grey>[starlight] " .. cmd .. " when you're ready<reset>\n")
     return
   end
-  send(cmd)
+  -- several commands joined with ;; go one after the other (each can be
+  -- one of your aliases too)
+  for part in (cmd .. ";;"):gmatch("(.-);;") do
+    part = part:match("^%s*(.-)%s*$")
+    if part ~= "" then expandAlias(part, false) end
+  end
 end
 
 function SH.rebuild()
@@ -204,6 +211,30 @@ function SH.list()
   cecho("     <gold>short remove <cyan>bfg<reset>" .. string.rep(" ", 46 - 16) .. "<dim_grey>take it away again<reset>\n\n")
 end
 
+-- Mudlet splits what you type at ;; before Starlight sees it, so
+-- "short add bfg outr feed;;beast fill feedbag with feed;;inr feed" comes
+-- in as "short add bfg outr feed", then "beast fill...", then "inr feed".
+-- Catch the pieces that follow straight after (holding them back from the
+-- game) and put the shortcut back together.
+function SH.collectStart(word)
+  SH.collect = word
+  if SH.collectTimer then killTimer(SH.collectTimer) end
+  SH.collectTimer = tempTimer(0.3, function()
+    SH.collectTimer, SH.collect = nil, nil
+    say("<gold>" .. word .. "<reset> -> " .. S.mine[word] .. "  <dim_grey>(" .. SH.categoryOf(word) .. ")")
+  end)
+end
+if SH.collectEv then killAnonymousEventHandler(SH.collectEv) end
+SH.collectEv = registerAnonymousEventHandler("sysDataSendRequest", function(_, piece)
+  local word = SH.collect
+  if not word or not S.mine[word] then return end
+  denyCurrentSend()
+  local body, cat = piece:match("^(.-)%s+in%s+(%a+)$")
+  if cat and table.contains(SH.CATS, cat:lower()) then piece = body; S.cat[word] = cat:lower() end
+  S.mine[word] = S.mine[word] .. ";;" .. piece
+  save(); SH.rebuild()
+end)
+
 if SH.cmd then killAlias(SH.cmd) end
 SH.cmd = tempAlias([[^(?i)short(?:cuts?)?(?:\s+(add|remove)\s+(\w+)(?:\s+(.+))?)?$]], function()
   local op, word, cmd = matches[2] and matches[2]:lower(), matches[3] and matches[3]:lower(), matches[4]
@@ -213,7 +244,7 @@ SH.cmd = tempAlias([[^(?i)short(?:cuts?)?(?:\s+(add|remove)\s+(\w+)(?:\s+(.+))?)
     if cat and table.contains(SH.CATS, cat:lower()) then cmd = body; S.cat[word] = cat:lower()
     else S.cat[word] = nil end
     S.mine[word] = cmd; S.removed[word] = nil; save(); SH.rebuild()
-    say("<gold>" .. word .. "<reset> -> " .. cmd .. "  <dim_grey>(" .. SH.categoryOf(word) .. ")")
+    SH.collectStart(word)
   elseif op == "remove" and word then
     S.mine[word] = nil; S.removed[word] = true; S.cat[word] = nil; save(); SH.rebuild()
     say("Removed " .. word .. ".")
