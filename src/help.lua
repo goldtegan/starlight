@@ -527,6 +527,7 @@ SH.topics["mount"] = { title = [==[Mount]==], text = [==[  Knows whether you're 
   Starlight vaults onto whichever beast you have out (the one you last
   BEAST SUMMONed), so switching beasts needs nothing extra.
 
+  When your beast arrives and you saddle her, Starlight vaults on.
   If the mapper tries to gallop while you're on foot ("You need to be
   riding a proper mount to gallop"), Starlight vaults on and carries on
   with that step.

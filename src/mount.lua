@@ -13,6 +13,7 @@
   Starlight vaults onto whichever beast you have out (the one you last
   BEAST SUMMONed), so switching beasts needs nothing extra.
 
+  When your beast arrives and you saddle her, Starlight vaults on.
   If the mapper tries to gallop while you're on foot ("You need to be
   riding a proper mount to gallop"), Starlight vaults on and carries on
   with that step.
@@ -127,6 +128,16 @@ t([[^You do not see that beast here to vault\.$]], function()
     M.galloping, M.lastGallop = false, nil
     say("<red>Your beast isn't here.<reset> Summon her first (beast summon " .. (M.target() or "WHAT") .. ").")
   end
+end)
+
+-- your beast arrives and you saddle her ("As a gilded-winter she-bear comes
+-- to a stop in front of you, you pull out <any saddle> and place it upon
+-- her back..."): get on as soon as balance and equilibrium are back
+t([[^As .+? comes to a stop in front of you, you pull out ]], function()
+  if M.on then return end
+  local what = M.target()
+  if not what then return end
+  starlight.act("vault " .. what, true)
 end)
 
 -- learn what you vault onto from your own commands
