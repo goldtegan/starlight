@@ -557,6 +557,8 @@ SH.topics["beast"] = { title = [==[Your beast]==], text = [==[  The left panel s
   been 2 hours), red means feed her. Filling the feedbag counts too.
 
   Summoning on login (you can have a beast for each job):
+    beast autofeed on|off when she "desperately needs food", OUTR FEED, BEAST
+                          FILL FEEDBAG WITH FEED, INR FEED (on by default)
     beast login last      when you log in, summon the beast you had out last (default)
     beast login ask       when you log in, offer each beast to summon
     beast login <word>    summon that one every time (BEAST SUMMON <word>)

@@ -19,6 +19,8 @@
   been 2 hours), red means feed her. Filling the feedbag counts too.
 
   Summoning on login (you can have a beast for each job):
+    beast autofeed on|off when she "desperately needs food", OUTR FEED, BEAST
+                          FILL FEEDBAG WITH FEED, INR FEED (on by default)
     beast login last      when you log in, summon the beast you had out last (default)
     beast login ask       when you log in, offer each beast to summon
     beast login <word>    summon that one every time (BEAST SUMMON <word>)
@@ -115,6 +117,18 @@ trig([[feedbag]], function()
   end
 end)
 
+-- "A gilded-winter she-bear desperately needs food!" -> feed her from the
+-- rift straight away, the same as your own alias: OUTR FEED, BEAST FILL
+-- FEEDBAG WITH FEED, INR FEED (waits for balance and equilibrium)
+trig([[^(.+) desperately needs food!$]], function()
+  if S.autofeed == false then return end
+  if B.autoFedAt and os.time() - B.autoFedAt < 60 then return end
+  B.autoFedAt = os.time()
+  S.feed = { step = 5, state = "emaciated", at = os.time() }; changed()
+  say("She's starving: feeding her from your rift.")
+  starlight.act({ "outr feed", "beast fill feedbag with feed", "inr feed" })
+end)
+
 -- for the panel: the feedbag, how she is, how long ago you looked; and a
 -- colour: green fine, gold worth a look, red feed her now
 function B.feedText()
@@ -197,6 +211,13 @@ B.sumTrigs = {
       end
     end
   end),
+  -- "A gilded-winter she-bear trots in with head high, butting you gently..."
+  tempRegexTrigger([[^(.+?) trots in with head high]], function()
+    local who = matches[2]:lower()
+    for w, what in pairs(S.beasts) do
+      if what:lower() == who then S.out = w; changed() end
+    end
+  end),
 }
 function B.offer()
   local words = {}
@@ -233,7 +254,7 @@ B.loginEv = registerAnonymousEventHandler("gmcp.Char.Name", function() B.onLogin
 table.insert(B.sumTrigs, tempRegexTrigger([[^Password correct\. Welcome to Lusternia\.]], function() B.onLogin() end))
 
 if B.alias then killAlias(B.alias) end
-B.alias = tempAlias([[^beast (name|panel|attack|breathe|warn|login) (.+)$]], function()
+B.alias = tempAlias([[^beast (name|panel|attack|breathe|warn|login|autofeed) (.+)$]], function()
   if matches[2] == "login" then
     local w = matches[3]:lower()
     S.login = w; S.askChosen = (w == "ask"); changed()
@@ -241,6 +262,11 @@ B.alias = tempAlias([[^beast (name|panel|attack|breathe|warn|login) (.+)$]], fun
     elseif w == "ask" then say("When you log in, Starlight offers your beasts to summon.")
     elseif w == "off" then say("Nothing is summoned or offered when you log in.")
     else say("When you log in, Starlight summons <gold>" .. w .. "<reset> (BEAST SUMMON " .. w:upper() .. ").") end
+    return
+  end
+  if matches[2] == "autofeed" then
+    S.autofeed = (matches[3] ~= "off"); changed()
+    say("Feeding her from your rift when she desperately needs food: " .. (S.autofeed and "<green>on" or "<red>off"))
     return
   end
   if matches[2] == "warn" then
