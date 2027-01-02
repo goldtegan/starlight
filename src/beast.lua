@@ -21,6 +21,8 @@
   Summoning on login (you can have a beast for each job):
     beast autofeed on|off when she "desperately needs food", OUTR FEED, BEAST
                           FILL FEEDBAG WITH FEED, INR FEED (on by default)
+    beast feedevery <min>|off  while she's out, top up her feedbag every
+                          60 minutes (or what you set)
     beast login last      when you log in, summon the beast you had out last (default)
     beast login ask       when you log in, offer each beast to summon
     beast login <word>    summon that one every time (BEAST SUMMON <word>)
@@ -123,11 +125,39 @@ end)
 trig([[^(.+) desperately needs food!$]], function()
   if S.autofeed == false then return end
   if B.autoFedAt and os.time() - B.autoFedAt < 60 then return end
-  B.autoFedAt = os.time()
   S.feed = { step = 5, state = "emaciated", at = os.time() }; changed()
-  say("Mount needs food!")
-  starlight.act({ "outr feed", "beast fill feedbag with feed", "inr feed" })
+  B.feedNow("Mount needs food!")
 end)
+
+-- Feeding on a clock: while your beast is out, top up her feedbag every
+-- S.feedEvery minutes (60 unless you change it), so she never starves.
+function B.feedNow(why)
+  B.autoFedAt = os.time()
+  say(why or "Mount needs food!")
+  starlight.act({ "outr feed", "beast fill feedbag with feed", "inr feed" })
+end
+function B.feedClock(on)
+  if B.feedTimer then killTimer(B.feedTimer); B.feedTimer = nil end
+  B.out = on
+  local every = S.feedEvery == nil and 60 or S.feedEvery
+  if not on or every == false or S.autofeed == false then return end
+  B.feedTimer = tempTimer(every * 60, function()
+    if B.out then B.feedNow("Feeding time: topping up her feedbag.") end
+  end, true)
+end
+-- she's out: summoned, or arrived
+trig([[^You reach out through your bond with .+ and summon ]], function()
+  B.feedClock(true)
+  -- not fed for a while: top her up as she arrives (a full bag takes nothing)
+  local every = S.feedEvery == nil and 60 or S.feedEvery
+  if every and S.autofeed ~= false and os.time() - (B.autoFedAt or 0) > every * 60 then
+    B.feedNow("Topping up her feedbag as she arrives.")
+  end
+end)
+trig([[^.+ trots in with head high]], function() if not B.feedTimer then B.feedClock(true) end end)
+-- she's gone: sent home, or starved off to the stables
+trig([[^.+ (?:shimmers and fades away from sight|has no food in its feedbag and is starving)]], function() B.feedClock(false) end)
+trig([[^You (?:dismiss|send) .+ (?:home|back to the stables|away)]], function() B.feedClock(false) end)
 
 -- "You have no feed stored in the rift." -> a big OUT OF FEED banner
 trig([[^You have no feed stored in the rift\.$]], function()
@@ -265,7 +295,7 @@ B.loginEv = registerAnonymousEventHandler("gmcp.Char.Name", function() B.onLogin
 table.insert(B.sumTrigs, tempRegexTrigger([[^Password correct\. Welcome to Lusternia\.]], function() B.onLogin() end))
 
 if B.alias then killAlias(B.alias) end
-B.alias = tempAlias([[^beast (name|panel|attack|breathe|warn|login|autofeed) (.+)$]], function()
+B.alias = tempAlias([[^beast (name|panel|attack|breathe|warn|login|autofeed|feedevery) (.+)$]], function()
   if matches[2] == "login" then
     local w = matches[3]:lower()
     S.login = w; S.askChosen = (w == "ask"); changed()
@@ -273,6 +303,14 @@ B.alias = tempAlias([[^beast (name|panel|attack|breathe|warn|login|autofeed) (.+
     elseif w == "ask" then say("When you log in, Starlight offers your beasts to summon.")
     elseif w == "off" then say("Nothing is summoned or offered when you log in.")
     else say("When you log in, Starlight summons <gold>" .. w .. "<reset> (BEAST SUMMON " .. w:upper() .. ").") end
+    return
+  end
+  if matches[2] == "feedevery" then
+    local n = tonumber(matches[3])
+    S.feedEvery = n or false; changed()
+    B.feedClock(B.out)
+    say(n and ("Topping up her feedbag every <white>" .. n .. "<reset> minutes while she's out.")
+          or "No feeding on a clock (she's still fed when she desperately needs food).")
     return
   end
   if matches[2] == "autofeed" then
