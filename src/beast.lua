@@ -19,7 +19,8 @@
   been 2 hours), red means feed her. Filling the feedbag counts too.
 
   Summoning on login (you can have a beast for each job):
-    beast login ask       when you log in, offer each beast to summon (default)
+    beast login last      when you log in, summon the beast you had out last (default)
+    beast login ask       when you log in, offer each beast to summon
     beast login <word>    summon that one every time (BEAST SUMMON <word>)
     beast login off       don't offer anything
   Starlight learns your beasts from your own BEAST SUMMON commands.
@@ -173,7 +174,7 @@ end)
 ----------------------------------------------------------------------
 -- Summoning: learn your beasts, offer them when you log in
 S.beasts = S.beasts or {}         -- word you summon with -> what it is
-S.login = S.login or "ask"
+if S.login == nil or S.login == "ask" and not S.askChosen then S.login = "last" end
 for _, id in ipairs(B.sumTrigs or {}) do killTrigger(id) end
 if B.sumSend then killAnonymousEventHandler(B.sumSend) end
 if B.loginEv then killAnonymousEventHandler(B.loginEv) end
@@ -213,23 +214,31 @@ function B.offer()
     cecho("  <dim_grey>" .. S.beasts[w] .. "<reset>\n")
   end
 end
--- log in: GMCP sends your name once, as you arrive
-B.loginEv = registerAnonymousEventHandler("gmcp.Char.Name", function()
-  if S.login == "off" then return end
-  if S.login == "ask" or not S.login then B.offer()
-  else
-    -- waits for a prompt showing balance and equilibrium (logging in, other
-    -- things like Bloom's buff check may have just used them)
-    starlight.act("beast summon " .. S.login, true)
-  end
-end)
+-- log in: "Password correct. Welcome to Lusternia." (or GMCP sending your
+-- name, whichever comes first; only once per login)
+function B.onLogin()
+  if B.loginAt and getEpoch() - B.loginAt < 60 then return end
+  B.loginAt = getEpoch()
+  local mode = S.login or "last"
+  if mode == "off" then return end
+  if mode == "ask" then return B.offer() end
+  local w = (mode == "last") and S.out or mode
+  if not w then return B.offer() end
+  say("Summoning your <gold>" .. w .. "<reset> as soon as you have balance and equilibrium.")
+  -- waits for a prompt showing balance and equilibrium (logging in, other
+  -- things like Bloom's buff check may have just used them)
+  starlight.act("beast summon " .. w, true)
+end
+B.loginEv = registerAnonymousEventHandler("gmcp.Char.Name", function() B.onLogin() end)
+table.insert(B.sumTrigs, tempRegexTrigger([[^Password correct\. Welcome to Lusternia\.]], function() B.onLogin() end))
 
 if B.alias then killAlias(B.alias) end
 B.alias = tempAlias([[^beast (name|panel|attack|breathe|warn|login) (.+)$]], function()
   if matches[2] == "login" then
     local w = matches[3]:lower()
-    S.login = w; changed()
-    if w == "ask" then say("When you log in, Starlight offers your beasts to summon.")
+    S.login = w; S.askChosen = (w == "ask"); changed()
+    if w == "last" then say("When you log in, Starlight summons whichever beast you had out last.")
+    elseif w == "ask" then say("When you log in, Starlight offers your beasts to summon.")
     elseif w == "off" then say("Nothing is summoned or offered when you log in.")
     else say("When you log in, Starlight summons <gold>" .. w .. "<reset> (BEAST SUMMON " .. w:upper() .. ").") end
     return

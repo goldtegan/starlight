@@ -557,7 +557,8 @@ SH.topics["beast"] = { title = [==[Your beast]==], text = [==[  The left panel s
   been 2 hours), red means feed her. Filling the feedbag counts too.
 
   Summoning on login (you can have a beast for each job):
-    beast login ask       when you log in, offer each beast to summon (default)
+    beast login last      when you log in, summon the beast you had out last (default)
+    beast login ask       when you log in, offer each beast to summon
     beast login <word>    summon that one every time (BEAST SUMMON <word>)
     beast login off       don't offer anything
   Starlight learns your beasts from your own BEAST SUMMON commands.
