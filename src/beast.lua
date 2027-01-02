@@ -129,6 +129,17 @@ trig([[^(.+) desperately needs food!$]], function()
   starlight.act({ "outr feed", "beast fill feedbag with feed", "inr feed" })
 end)
 
+-- "You have no feed stored in the rift." -> a big OUT OF FEED banner
+trig([[^You have no feed stored in the rift\.$]], function()
+  selectCurrentLine(); setFgColor(255, 107, 107); setBold(true); deselect(); resetFormat()
+  local bar = "<white:red>" .. string.rep(" ", 33) .. "<reset>"
+  tempTimer(0, function()
+    cecho("\n" .. bar ..
+      "\n<white:red>   ✦  O U T   O F   F E E D  ✦   <reset>" ..
+      "\n" .. bar .. "\n")
+  end)
+end)
+
 -- for the panel: the feedbag, how she is, how long ago you looked; and a
 -- colour: green fine, gold worth a look, red feed her now
 function B.feedText()
